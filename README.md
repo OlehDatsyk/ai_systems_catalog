@@ -3,66 +3,66 @@
 
 **How this document is organized:**
 
-- **Part 1 — Flagship Builds (6):** Full 14-section technical specifications, one per difficulty tier (Beginner → Enterprise), spanning distinct industries. These are implementation-ready — a team could start sprint planning directly from these.
-- **Part 2 — Extended Catalog (112 ideas):** Grouped by the 28 industries/categories requested, 4 ideas per category sorted Beginner → Intermediate → Advanced → Enterprise. Each entry is condensed to the technical essentials needed to scope, estimate, and prioritize: problem/value, agent architecture, key APIs, data model note, complexity, cost, monetization.
+- **Part 1 - Flagship Builds (6):** Full 14-section technical specifications, one per difficulty tier (Beginner -> Enterprise), spanning distinct industries. These are implementation-ready i a team could start sprint planning directly from these.
+- **Part 2 - Extended Catalog (112 ideas):** Grouped by the 28 industries/categories requested, 4 ideas per category sorted Beginner -> Intermediate -> Advanced -> Enterprise. Each entry is condensed to the technical essentials needed to scope, estimate, and prioritize: problem/value, agent architecture, key APIs, data model note, complexity, cost, monetization.
 
 Any entry in Part 2 can be expanded into a full Part-1-style spec on request.
 
 ---
 
-# PART 1 — FLAGSHIP BUILDS (FULL SPEC)
+# PART 1 - FLAGSHIP BUILDS (FULL SPEC)
 
 ---
 
-## FLAGSHIP 1 (BEGINNER) — Inbox Triage Copilot
+## FLAGSHIP 1 (BEGINNER) - Inbox Triage Copilot
 **Category:** AI Customer Support / AI Assistants
 
 ### 1. Project Overview
 - **Name:** TriageIQ
 - **Description:** An AI copilot that sits on a support inbox (Gmail, Outlook, Zendesk, Intercom) and classifies, prioritizes, drafts, and routes incoming tickets/emails, learning from historical resolutions.
-- **Problem it solves:** Support teams spend 30–40% of agent time on triage, tagging, and repetitive first-response drafting rather than resolution. Backlogs grow fastest during off-hours.
-- **Target users:** SMB/mid-market support teams (5–50 agents), solo-founder support inboxes, agencies managing multiple client inboxes.
+- **Problem it solves:** Support teams spend 30-40% of agent time on triage, tagging, and repetitive first-response drafting rather than resolution. Backlogs grow fastest during off-hours.
+- **Target users:** SMB/mid-market support teams (5-50 agents), solo-founder support inboxes, agencies managing multiple client inboxes.
 - **Business value:** Cuts first-response time from hours to minutes, reduces headcount needed for L1 triage by ~40%, improves CSAT via faster, consistent responses.
 
 ### 2. Core Features
 - **Essential:** Auto-classification (intent, urgency, sentiment), auto-tagging, draft reply generation, duplicate/thread detection.
 - **Advanced:** Auto-routing to correct team/agent based on skill and load, SLA-risk prediction, multi-language detection & reply.
 - **Premium:** Auto-resolve for known issue classes (with confidence threshold + human approval gate), macro/knowledge-base learning loop that improves from agent edits.
-- **Future roadmap:** Voice ticket triage (call transcription → ticket), proactive outreach for churn-risk tickets, embedded analytics dashboard for QA scoring of agent replies.
+- **Future roadmap:** Voice ticket triage (call transcription -> ticket), proactive outreach for churn-risk tickets, embedded analytics dashboard for QA scoring of agent replies.
 
 ### 3. AI Architecture
 - **LLM responsibilities:** Classification (intent/urgency/sentiment), reply drafting, summarization of long threads, tone adaptation to brand voice.
-- **Agent architecture:** Single-agent with tool access (not multi-agent — complexity doesn't warrant it at this scale). ReAct-style loop: observe ticket → classify → retrieve similar resolved tickets (RAG) → draft → self-check against policy → output.
+- **Agent architecture:** Single-agent with tool access (not multi-agent - complexity doesn't warrant it at this scale). ReAct-style loop: observe ticket -> classify -> retrieve similar resolved tickets (RAG) -> draft -> self-check against policy -> output.
 - **Multi-agent collaboration:** None at MVP; V2 introduces a separate "QA reviewer" agent that scores draft quality before it reaches a human.
-- **Planning:** Minimal — single-step classify-then-draft pipeline, no long-horizon planning needed.
+- **Planning:** Minimal - single-step classify-then-draft pipeline, no long-horizon planning needed.
 - **Reflection:** One self-critique pass: "Does this draft violate policy X, contain a promise we can't keep, or misclassify urgency?" before surfacing to agent.
 - **Tool calling:** Helpdesk API (fetch ticket, thread history), vector search (similar resolved tickets), CRM lookup (customer tier/plan), knowledge base search.
 - **Memory:** Short-term = current thread context. Long-term = vector store of resolved tickets + agent edit history (used to fine-tune prompt few-shots per account, not model weights).
 - **Context management:** Thread summarization for tickets >10 messages to stay within context budget; sliding window with pinned system/policy prompt.
-- **Decision-making:** Confidence-threshold routing — high confidence + low-risk category → auto-suggest draft; low confidence or high-risk (refund, legal, safety) → route to human with flags, no auto-draft.
+- **Decision-making:** Confidence-threshold routing - high confidence + low-risk category -> auto-suggest draft; low confidence or high-risk (refund, legal, safety) -> route to human with flags, no auto-draft.
 
 ### 4. APIs & Integrations
-- **Claude API** — core classification/drafting/reflection (Claude Sonnet 5 for cost/quality balance).
-- **Gmail / Google Workspace API** — inbox ingestion for solo/SMB users.
-- **Microsoft 365 (Graph API)** — Outlook ingestion for enterprise-leaning SMBs.
-- **Zendesk / Intercom / Freshdesk APIs** — ticket CRUD, tagging, routing (primary integration surface for most customers).
-- **Supabase (Postgres + Auth + Storage)** — app database, auth, file storage for attachments.
-- **Pinecone or Qdrant** — vector store for resolved-ticket similarity search (Qdrant preferred for self-host/cost control at scale).
-- **Redis** — queue + caching for ticket classification jobs, rate-limit counters.
-- **Slack API** — escalation notifications, human-in-the-loop approval via Slack buttons.
-- **Stripe** — billing/subscription management.
-- **Tavily** — optional web search for tickets referencing external product/competitor info.
-- **n8n** (self-hosted option) — for customers who want visual workflow customization of routing rules without code.
+- **Claude API** - core classification/drafting/reflection (Claude Sonnet 5 for cost/quality balance).
+- **Gmail / Google Workspace API** - inbox ingestion for solo/SMB users.
+- **Microsoft 365 (Graph API)** - Outlook ingestion for enterprise-leaning SMBs.
+- **Zendesk / Intercom / Freshdesk APIs** - ticket CRUD, tagging, routing (primary integration surface for most customers).
+- **Supabase (Postgres + Auth + Storage)** - app database, auth, file storage for attachments.
+- **Pinecone or Qdrant** - vector store for resolved-ticket similarity search (Qdrant preferred for self-host/cost control at scale).
+- **Redis** - queue + caching for ticket classification jobs, rate-limit counters.
+- **Slack API** - escalation notifications, human-in-the-loop approval via Slack buttons.
+- **Stripe** - billing/subscription management.
+- **Tavily** - optional web search for tickets referencing external product/competitor info.
+- **n8n** (self-hosted option) - for customers who want visual workflow customization of routing rules without code.
 
 ### 5. System Design
 - **Frontend:** Next.js + React, Tailwind, deployed on Vercel. Inbox-style UI (list + detail pane) plus a Slack-native flow for smaller teams who don't want a separate UI.
-- **Backend:** Node.js (NestJS) or Python (FastAPI) — FastAPI preferred for tighter AI-pipeline integration. Stateless API layer + worker pool for async classification jobs.
-- **Database:** Postgres (Supabase) — tickets, classifications, drafts, audit log. Qdrant for embeddings.
+- **Backend:** Node.js (NestJS) or Python (FastAPI) - FastAPI preferred for tighter AI-pipeline integration. Stateless API layer + worker pool for async classification jobs.
+- **Database:** Postgres (Supabase) - tickets, classifications, drafts, audit log. Qdrant for embeddings.
 - **Authentication:** Supabase Auth / Clerk with OAuth (Google, Microsoft) for inbox connection scopes.
 - **Authorization:** Row-level security per organization; role-based access (admin, agent, viewer).
 - **File storage:** Supabase Storage / S3 for attachments.
 - **Queue system:** Redis + BullMQ for classification/draft jobs; separate queue for webhook ingestion vs. batch reprocessing.
-- **Event system:** Webhook listeners (Zendesk/Gmail push notifications) → event bus (Redis Streams at this scale; Kafka not justified yet) → worker consumers.
+- **Event system:** Webhook listeners (Zendesk/Gmail push notifications) -> event bus (Redis Streams at this scale; Kafka not justified yet) -> worker consumers.
 - **Logging:** Structured JSON logs (Pino) shipped to Axiom/Better Stack.
 - **Monitoring:** Sentry (errors), PostHog (product analytics), custom dashboard for classification accuracy drift.
 - **Deployment:** Vercel (frontend), Railway/Fly.io (workers + API), Supabase (managed DB).
@@ -70,12 +70,12 @@ Any entry in Part 2 can be expanded into a full Part-1-style spec on request.
 - **Security:** OAuth token encryption at rest (KMS), no PII in logs, SOC2-track from day one (audit trail on every AI decision).
 
 ### 6. Workflow
-1. New email/ticket arrives → webhook fires → job enqueued.
+1. New email/ticket arrives -> webhook fires -> job enqueued.
 2. Worker fetches full thread + customer metadata (CRM lookup).
 3. Thread summarized if long; embedded and searched against resolved-ticket vector store for similar cases.
 4. Claude classifies (intent, urgency, sentiment, risk category) with structured JSON output.
-5. If risk category is high (refund/legal/safety) → skip auto-draft, route directly to senior agent with classification tags.
-6. Else → Claude drafts reply using brand-voice system prompt + retrieved similar resolutions as few-shot context.
+5. If risk category is high (refund/legal/safety) -> skip auto-draft, route directly to senior agent with classification tags.
+6. Else -> Claude drafts reply using brand-voice system prompt + retrieved similar resolutions as few-shot context.
 7. Self-reflection pass checks draft against policy constraints (no unauthorized promises, correct tone).
 8. Draft + classification surfaced to agent in UI/Slack with one-click approve/edit/reject.
 9. Agent edits are captured and stored as training signal (few-shot pool update, not fine-tuning at MVP).
@@ -83,11 +83,11 @@ Any entry in Part 2 can be expanded into a full Part-1-style spec on request.
 
 ### 7. Agent Design
 Single-agent MVP; V2 adds:
-- **Triage Agent** — classifies and drafts (described above).
-- **QA Agent** — reviews Triage Agent's draft against a rubric (policy compliance, tone, factual grounding against KB) before it's shown to the human; returns pass/fail + revision notes.
-- **Communication:** Triage Agent output is a structured JSON object passed directly as QA Agent's input (no shared memory store needed at this scale — synchronous handoff).
+- **Triage Agent** - classifies and drafts (described above).
+- **QA Agent** - reviews Triage Agent's draft against a rubric (policy compliance, tone, factual grounding against KB) before it's shown to the human; returns pass/fail + revision notes.
+- **Communication:** Triage Agent output is a structured JSON object passed directly as QA Agent's input (no shared memory store needed at this scale - synchronous handoff).
 - **Failure handling:** If Claude API call fails or times out, job retries 3x with exponential backoff, then falls back to "classification only, no draft" so the ticket still gets routed even if drafting fails.
-- **Coordination strategy:** Simple sequential pipeline (Triage → QA → Human), not a negotiation/consensus pattern — unnecessary complexity for this use case.
+- **Coordination strategy:** Simple sequential pipeline (Triage -> QA -> Human), not a negotiation/consensus pattern - unnecessary complexity for this use case.
 
 ### 8. Prompt Engineering
 **System prompt (Triage Agent):**
@@ -161,7 +161,7 @@ drafts(id, ticket_id, draft_text, kb_citations jsonb, qa_status, agent_edit_text
 resolved_ticket_embeddings(id, org_id, ticket_id, embedding vector(1536), resolution_summary)
 audit_log(id, org_id, actor, action, entity_type, entity_id, metadata jsonb, created_at)
 ```
-Data flow: inbox webhook → tickets row created → classification job → classifications row → draft job (conditional) → drafts row → human action → audit_log entry → resolved_ticket_embeddings updated on close.
+Data flow: inbox webhook -> tickets row created -> classification job -> classifications row -> draft job (conditional) -> drafts row -> human action -> audit_log entry -> resolved_ticket_embeddings updated on close.
 
 ### 10. APIs (REST)
 ```
@@ -208,12 +208,12 @@ POST   /v1/connections/zendesk/webhook
 - **Rate limiting:** Per-org rate limits on manual re-classify triggers to control cost abuse.
 - **Cost optimization:** Cache embeddings, batch similar-ticket searches, use smaller/cheaper model for initial triage pass and reserve larger model for ambiguous cases (confidence < 0.6).
 - **Caching:** Redis cache for KB search results (TTL 1hr), classification results cached per ticket version hash.
-- **Error recovery:** Graceful degradation — if drafting fails, still deliver classification; if classification fails, route to "unclassified" queue rather than dropping the ticket.
+- **Error recovery:** Graceful degradation - if drafting fails, still deliver classification; if classification fails, route to "unclassified" queue rather than dropping the ticket.
 - **Observability:** Track classification accuracy against agent overrides as a live drift metric; alert if override rate exceeds threshold.
 
 ---
 
-## FLAGSHIP 2 (INTERMEDIATE) — Outbound Research & Personalization Agent
+## FLAGSHIP 2 (INTERMEDIATE) - Outbound Research & Personalization Agent
 **Category:** AI Sales / AI CRM
 
 ### 1. Project Overview
@@ -322,7 +322,7 @@ Scraping ToS compliance with provenance logging; GDPR/CCPA + opt-out enforcement
 
 ---
 
-## FLAGSHIP 3 (INTERMEDIATE) — Contract Intelligence Platform
+## FLAGSHIP 3 (INTERMEDIATE) - Contract Intelligence Platform
 **Category:** AI Legal / AI Document Processing
 
 ### 1. Project Overview
@@ -393,7 +393,7 @@ SOC2 Type II near-mandatory; attorney-client privilege data handling disclosures
 
 ---
 
-## FLAGSHIP 4 (ADVANCED) — Autonomous Deal Desk
+## FLAGSHIP 4 (ADVANCED) - Autonomous Deal Desk
 **Category:** Multi-Agent Systems / AI Finance / AI CRM
 
 ### 1. Project Overview
@@ -472,7 +472,7 @@ Security: least-privilege service accounts into CRM/finance systems, full encryp
 
 ---
 
-## FLAGSHIP 5 (ADVANCED) — Autonomous Sourcing & Screening Agent Swarm
+## FLAGSHIP 5 (ADVANCED) - Autonomous Sourcing & Screening Agent Swarm
 **Category:** AI Recruiting / Multi-Agent Systems
 
 ### 1. Project Overview
@@ -550,7 +550,7 @@ Security: candidate PII encryption, strict access control by requisition. Privac
 
 ---
 
-## FLAGSHIP 6 (ENTERPRISE) — Enterprise Agent Orchestration & Governance Platform
+## FLAGSHIP 6 (ENTERPRISE) - Enterprise Agent Orchestration & Governance Platform
 **Category:** Enterprise AI Platforms / AI Operations / AI Internal Tools
 
 ### 1. Project Overview
@@ -621,14 +621,14 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ---
 
-# PART 2 — EXTENDED CATALOG (112 IDEAS)
+# PART 2 - EXTENDED CATALOG (112 IDEAS)
 
 *Grouped by the 28 requested categories, 4 ideas per category sorted Beginner -> Intermediate -> Advanced -> Enterprise. Each entry: problem/value, AI architecture highlights, key APIs, data model note, complexity, and monetization. Any entry can be expanded to a full 14-section flagship spec on request.*
 
 
 ## Agentic Systems
 
-**[Beginner] TaskRunner Bot** — Slack-native agent that executes single-step delegated tasks (send this doc, schedule this meeting, look up this record) from natural-language requests.
+**[Beginner] TaskRunner Bot** - Slack-native agent that executes single-step delegated tasks (send this doc, schedule this meeting, look up this record) from natural-language requests.
 - Problem/Value: Removes context-switching for micro-tasks that currently interrupt focused work.
 - Architecture: Single agent, ReAct loop, tool-calling only (calendar, email, CRM lookup), no planning/multi-step needed.
 - Key APIs: Claude API, Slack, Google Calendar, Gmail, Supabase.
@@ -636,7 +636,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1-2 eng | Dev: 3-4 wks | Cost: <$500/mo infra.
 - Monetization: Per-seat add-on to existing Slack workspace, $10-20/user/mo.
 
-**[Intermediate] Weekly Ops Digest Agent** — Autonomously pulls data from 5-10 connected tools (CRM, support, finance, product analytics) and generates an executive summary with anomaly callouts.
+**[Intermediate] Weekly Ops Digest Agent** - Autonomously pulls data from 5-10 connected tools (CRM, support, finance, product analytics) and generates an executive summary with anomaly callouts.
 - Problem/Value: Eliminates hours of manual cross-tool reporting for ops/leadership.
 - Architecture: Single orchestrator agent with parallel tool-calling fan-out, then a synthesis pass; scheduled trigger, not conversational.
 - Key APIs: Claude API, HubSpot/Salesforce, Zendesk, Stripe, Amplitude/Mixpanel, Slack/email delivery.
@@ -644,7 +644,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 4/10 | Team: 2 eng | Dev: 6 wks | Cost: ~$1,000/mo.
 - Monetization: SaaS subscription $99-299/mo per org.
 
-**[Advanced] Autonomous Task-Decomposition Agent for Project Execution** — Given a high-level goal ("launch feature X"), decomposes into a task graph, assigns to sub-agents or humans, tracks execution, replans on blockers.
+**[Advanced] Autonomous Task-Decomposition Agent for Project Execution** - Given a high-level goal ("launch feature X"), decomposes into a task graph, assigns to sub-agents or humans, tracks execution, replans on blockers.
 - Problem/Value: Reduces PM overhead on routine project breakdown and status-chasing.
 - Architecture: Planner agent generates DAG of tasks; Execution agents (or human task cards) complete nodes; Monitor agent detects blockers and triggers replanning; persistent task-graph memory.
 - Key APIs: Claude API, Linear/Jira, Slack, GitHub, Postgres, Redis for DAG state.
@@ -652,7 +652,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3-4 eng | Dev: 10-12 wks | Cost: ~$2,500/mo.
 - Monetization: Per-project or per-seat PM-tool add-on, $50-150/user/mo.
 
-**[Enterprise] Cross-Departmental Agent Mesh for Operations** — A governed network of department-specific agents (finance, HR, IT, legal) that can request information/actions from one another within strict permission boundaries, coordinated by a central router.
+**[Enterprise] Cross-Departmental Agent Mesh for Operations** - A governed network of department-specific agents (finance, HR, IT, legal) that can request information/actions from one another within strict permission boundaries, coordinated by a central router.
 - Problem/Value: Cross-functional requests (e.g., "onboard this vendor" touching legal+finance+IT) currently require manual multi-team coordination.
 - Architecture: Router agent classifies cross-domain requests and delegates to domain agents via a permissioned message bus; each domain agent has scoped tool access; full audit trail (built on governance principles from AgentGrid flagship).
 - Key APIs: Claude API, Workday, NetSuite, ServiceNow, Okta, Postgres, Kafka.
@@ -662,7 +662,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Applications
 
-**[Beginner] Meeting Notes & Action-Item Extractor** — Ingests meeting transcripts, produces structured summaries and auto-creates tasks in the user's task manager.
+**[Beginner] Meeting Notes & Action-Item Extractor** - Ingests meeting transcripts, produces structured summaries and auto-creates tasks in the user's task manager.
 - Problem/Value: Manual note-taking and follow-up-item tracking is tedious and inconsistent.
 - Architecture: Single-pass extraction agent with structured output; optional follow-up chat for Q&A over past meetings (RAG).
 - Key APIs: Claude API, Zoom/Google Meet transcript API, Notion/Linear, Qdrant for meeting-history search.
@@ -670,25 +670,25 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1-2 eng | Dev: 3 wks | Cost: <$500/mo.
 - Monetization: $15-25/user/mo SaaS.
 
-**[Intermediate] Personal Finance Coaching App** — Connects to bank/brokerage accounts, categorizes spending, and provides conversational, goal-aware financial guidance (not generic advice — grounded in the user's actual data).
+**[Intermediate] Personal Finance Coaching App** - Connects to bank/brokerage accounts, categorizes spending, and provides conversational, goal-aware financial guidance (not generic advice - grounded in the user's actual data).
 - Problem/Value: Generic budgeting apps show data but don't help users act on it; this closes the advice gap for people who can't afford a financial advisor.
-- Architecture: Single agent with RAG over the user's transaction history + a rules-based guardrail layer preventing specific security-trade recommendations (regulatory boundary — informational only, not personalized investment advice).
+- Architecture: Single agent with RAG over the user's transaction history + a rules-based guardrail layer preventing specific security-trade recommendations (regulatory boundary - informational only, not personalized investment advice).
 - Key APIs: Claude API, Plaid (bank/brokerage data), Stripe (billing), Supabase, Qdrant.
 - Data model: `transactions(id, user_id, category, amount, date)`, `goals(id, user_id, target, progress)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo (plus Plaid fees).
 - Monetization: Freemium, $9.99/mo premium tier.
 
-**[Advanced] AI-Native Video Editing Assistant** — Takes raw footage + a brief, autonomously selects clips, generates a rough cut with pacing/music suggestions, and iterates on human feedback.
+**[Advanced] AI-Native Video Editing Assistant** - Takes raw footage + a brief, autonomously selects clips, generates a rough cut with pacing/music suggestions, and iterates on human feedback.
 - Problem/Value: Rough-cut editing is the most time-consuming, least creative part of video production.
-- Architecture: Multi-agent — Scene Analysis Agent (vision model tagging content/quality per clip), Structure Agent (plans narrative arc), Assembly Agent (produces timeline via editing-tool API); iterative reflection loop against user feedback.
+- Architecture: Multi-agent - Scene Analysis Agent (vision model tagging content/quality per clip), Structure Agent (plans narrative arc), Assembly Agent (produces timeline via editing-tool API); iterative reflection loop against user feedback.
 - Key APIs: Claude API (with vision), video processing (FFmpeg pipeline), Adobe Premiere/DaVinci Resolve APIs where available, S3 for media storage.
 - Data model: `projects(id, brief, clips jsonb, timeline_versions jsonb)`.
 - Complexity: 8/10 | Team: 4 eng + 1 video domain expert | Dev: 14-16 wks | Cost: ~$3,000/mo (heavy media storage/compute).
 - Monetization: Usage-based (per minute of output) + subscription tier, $49-199/mo.
 
-**[Enterprise] AI-Native Enterprise Search & Answer Engine** — Unified conversational search across all internal enterprise systems (docs, tickets, code, wikis, Slack) with permission-aware retrieval and citation.
+**[Enterprise] AI-Native Enterprise Search & Answer Engine** - Unified conversational search across all internal enterprise systems (docs, tickets, code, wikis, Slack) with permission-aware retrieval and citation.
 - Problem/Value: Enterprise knowledge is fragmented across dozens of systems; existing search is keyword-based and permission-blind.
-- Architecture: Federated RAG architecture — per-source connectors maintain permission-aware indexes; a query router agent decides which sources to search; synthesis agent composes a cited answer respecting the requesting user's actual access rights (critical: never leak content the user couldn't otherwise see).
+- Architecture: Federated RAG architecture - per-source connectors maintain permission-aware indexes; a query router agent decides which sources to search; synthesis agent composes a cited answer respecting the requesting user's actual access rights (critical: never leak content the user couldn't otherwise see).
 - Key APIs: Claude API, Google Workspace, Microsoft 365, Slack, Confluence, GitHub, Jira, Qdrant/Weaviate (per-tenant, permission-filtered), Okta for identity.
 - Data model: `sources(id, type, permission_model)`, `indexed_documents(id, source_id, embedding, acl jsonb)`.
 - Complexity: 9/10 | Team: 6+ eng | Dev: 6+ months | Cost: $8,000+/mo.
@@ -696,7 +696,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI SaaS
 
-**[Beginner] AI Meeting Scheduler Assistant** — Negotiates meeting times via email/Slack on the user's behalf within their stated preferences and calendar constraints.
+**[Beginner] AI Meeting Scheduler Assistant** - Negotiates meeting times via email/Slack on the user's behalf within their stated preferences and calendar constraints.
 - Problem/Value: Back-and-forth scheduling emails waste time.
 - Architecture: Single agent, calendar tool access, email drafting with human-approval gate before any send.
 - Key APIs: Claude API, Google Calendar, Microsoft 365, Gmail.
@@ -704,7 +704,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$500/mo.
 - Monetization: $12/user/mo.
 
-**[Intermediate] Vertical AI SaaS for Property Management** — Handles tenant inquiries, maintenance request triage/dispatch, and lease renewal outreach for small-to-mid property management companies.
+**[Intermediate] Vertical AI SaaS for Property Management** - Handles tenant inquiries, maintenance request triage/dispatch, and lease renewal outreach for small-to-mid property management companies.
 - Problem/Value: Property managers are overwhelmed by repetitive tenant communication and manual maintenance coordination.
 - Architecture: Triage agent (classifies inquiry type), Dispatch agent (matches maintenance requests to vendor availability via tool calls), Renewal agent (proactive outreach sequences).
 - Key APIs: Claude API, Twilio (SMS), Gmail, vendor-management/property-software APIs (AppFolio, Buildium integrations), Stripe.
@@ -712,17 +712,17 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 6/10 | Team: 3 eng | Dev: 10 wks | Cost: ~$1,500/mo.
 - Monetization: Per-unit-managed pricing, $2-5/unit/mo.
 
-**[Advanced] Vertical AI SaaS for Insurance Claims Processing** — Automates first-notice-of-loss intake, document collection, damage assessment (from photos), and claim routing for P&C insurance carriers/MGAs.
+**[Advanced] Vertical AI SaaS for Insurance Claims Processing** - Automates first-notice-of-loss intake, document collection, damage assessment (from photos), and claim routing for P&C insurance carriers/MGAs.
 - Problem/Value: Claims intake and initial triage is labor-intensive and slow, delaying payouts and increasing operational cost.
-- Architecture: Multi-agent — Intake Agent (conversational FNOL capture), Document Agent (extracts/validates required documents), Damage Assessment Agent (vision-based photo analysis for initial severity estimate), Routing Agent (assigns to adjuster tier based on complexity/severity) — all outputs advisory, human adjuster retains final authority per regulatory requirement.
+- Architecture: Multi-agent - Intake Agent (conversational FNOL capture), Document Agent (extracts/validates required documents), Damage Assessment Agent (vision-based photo analysis for initial severity estimate), Routing Agent (assigns to adjuster tier based on complexity/severity) - all outputs advisory, human adjuster retains final authority per regulatory requirement.
 - Key APIs: Claude API (with vision), Twilio, DocuSign, insurance core-system APIs (Guidewire, Duck Creek integrations), S3, Postgres.
 - Data model: `claims(id, policy_id, fnol_data jsonb, damage_assessment jsonb, severity_tier, assigned_adjuster)`.
 - Complexity: 8/10 | Team: 4-5 eng + insurance domain expert | Dev: 14-16 wks | Cost: ~$3,500/mo.
 - Monetization: Per-claim-processed pricing, $15-40/claim; enterprise platform license for large carriers.
 
-**[Enterprise] Multi-Tenant Vertical AI Platform-as-a-Service** — Infrastructure allowing vertical SaaS companies to white-label an agentic layer (support, sales, ops automation) into their own product without building AI infrastructure themselves.
+**[Enterprise] Multi-Tenant Vertical AI Platform-as-a-Service** - Infrastructure allowing vertical SaaS companies to white-label an agentic layer (support, sales, ops automation) into their own product without building AI infrastructure themselves.
 - Problem/Value: Every vertical SaaS company is rebuilding the same AI-agent infrastructure (orchestration, guardrails, observability) from scratch.
-- Architecture: Multi-tenant agent-runtime platform with pluggable per-customer prompts/tools/data connectors; tenant isolation is the core architectural challenge (compute, data, and model-usage isolation per end-customer of the platform's customers — a two-layer multi-tenancy problem).
+- Architecture: Multi-tenant agent-runtime platform with pluggable per-customer prompts/tools/data connectors; tenant isolation is the core architectural challenge (compute, data, and model-usage isolation per end-customer of the platform's customers - a two-layer multi-tenancy problem).
 - Key APIs: Claude API (with per-tenant usage metering), Stripe (usage-based billing pass-through), Postgres (row-level multi-tenant), Qdrant (namespace-per-tenant), Kubernetes for tenant compute isolation.
 - Data model: `platform_customers(id)`, `end_tenants(id, platform_customer_id, config jsonb)`, `usage_events(id, end_tenant_id, tokens, cost_usd)`.
 - Complexity: 9/10 | Team: 6-8 eng | Dev: 6+ months | Cost: $10,000+/mo.
@@ -730,7 +730,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Automation
 
-**[Beginner] Invoice Data Entry Automation** — Extracts structured data from incoming invoices (PDF/email) and enters it into accounting software, flagging discrepancies.
+**[Beginner] Invoice Data Entry Automation** - Extracts structured data from incoming invoices (PDF/email) and enters it into accounting software, flagging discrepancies.
 - Problem/Value: Manual invoice entry is slow and error-prone for small finance teams.
 - Architecture: Single extraction agent with structured output + a validation pass against PO data before write.
 - Key APIs: Claude API (vision for scanned invoices), QuickBooks/Xero API, Gmail (ingestion), S3.
@@ -738,7 +738,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4-5 wks | Cost: <$700/mo.
 - Monetization: Per-invoice-processed pricing, $0.50-2/invoice, or flat $99-299/mo tier.
 
-**[Intermediate] Multi-Step Approval Workflow Automation for Procurement** — Routes purchase requests through policy-aware approval chains, auto-generates PO documents, and tracks vendor delivery against terms.
+**[Intermediate] Multi-Step Approval Workflow Automation for Procurement** - Routes purchase requests through policy-aware approval chains, auto-generates PO documents, and tracks vendor delivery against terms.
 - Problem/Value: Procurement approvals are slow and inconsistently enforced across departments.
 - Architecture: Policy engine (deterministic) + drafting agent for PO generation + tracking agent monitoring delivery/invoice-matching (three-way match).
 - Key APIs: Claude API, NetSuite/QuickBooks, Slack, DocuSign, Postgres.
@@ -746,17 +746,17 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: Per-seat + volume tier, $500-2,000/mo.
 
-**[Advanced] End-to-End RFP Response Automation** — Ingests an incoming RFP document, extracts requirements, drafts a full response using a knowledge base of past proposals and product info, routes sections to SMEs for review.
+**[Advanced] End-to-End RFP Response Automation** - Ingests an incoming RFP document, extracts requirements, drafts a full response using a knowledge base of past proposals and product info, routes sections to SMEs for review.
 - Problem/Value: RFP responses are high-stakes, time-pressured, and require synthesizing input from many stakeholders under deadline.
-- Architecture: Multi-agent — Requirements Extraction Agent, Response Drafting Agent (RAG over proposal library), SME Routing Agent (assigns sections needing specialist input), Compliance Check Agent (verifies every requirement is addressed before submission).
+- Architecture: Multi-agent - Requirements Extraction Agent, Response Drafting Agent (RAG over proposal library), SME Routing Agent (assigns sections needing specialist input), Compliance Check Agent (verifies every requirement is addressed before submission).
 - Key APIs: Claude API, Qdrant (proposal library RAG), Slack/email (SME routing), Google Docs/Word export, S3.
 - Data model: `rfps(id, requirements jsonb, response_sections jsonb, compliance_check jsonb)`.
 - Complexity: 7/10 | Team: 3-4 eng | Dev: 10-12 wks | Cost: ~$2,000/mo.
 - Monetization: Per-RFP pricing ($200-500) or subscription for high-volume bidders ($1,500-4,000/mo).
 
-**[Enterprise] Global Trade Compliance Automation** — Automates export control classification, denied-party screening, and customs documentation generation across a multinational's supply chain.
+**[Enterprise] Global Trade Compliance Automation** - Automates export control classification, denied-party screening, and customs documentation generation across a multinational's supply chain.
 - Problem/Value: Trade compliance errors carry severe legal/financial penalties; manual classification doesn't scale across thousands of SKUs and jurisdictions.
-- Architecture: Classification Agent (product -> HS code / ECCN mapping with confidence scoring), Screening Agent (denied-party-list checks, deterministic matching, LLM only for fuzzy-name disambiguation review), Documentation Agent (generates jurisdiction-specific customs paperwork) — all classification decisions above a confidence threshold require compliance-officer sign-off, never fully autonomous given legal liability.
+- Architecture: Classification Agent (product -> HS code / ECCN mapping with confidence scoring), Screening Agent (denied-party-list checks, deterministic matching, LLM only for fuzzy-name disambiguation review), Documentation Agent (generates jurisdiction-specific customs paperwork) - all classification decisions above a confidence threshold require compliance-officer sign-off, never fully autonomous given legal liability.
 - Key APIs: Claude API, trade-compliance data providers (denied-party lists), SAP/Oracle ERP integration, Postgres, S3.
 - Data model: `products(id, hs_code, eccn, classification_confidence)`, `screening_results(id, party_name, match_score, status, reviewed_by)`.
 - Complexity: 9/10 | Team: 5-6 eng + trade compliance SME | Dev: 6+ months | Cost: $8,000+/mo.
@@ -764,7 +764,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Workflows
 
-**[Beginner] Content Repurposing Pipeline** — Turns one long-form piece (blog/podcast/video) into platform-specific social posts, automatically scheduled.
+**[Beginner] Content Repurposing Pipeline** - Turns one long-form piece (blog/podcast/video) into platform-specific social posts, automatically scheduled.
 - Problem/Value: Manual repurposing across 5+ channels is repetitive, low-leverage work for marketing teams.
 - Architecture: Single agent per output format with a shared source-content context; scheduling handled via tool calls.
 - Key APIs: Claude API, Buffer/Hootsuite API or native platform APIs (LinkedIn, X), S3.
@@ -772,7 +772,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$600/mo.
 - Monetization: $49-99/mo SaaS.
 
-**[Intermediate] Employee Onboarding Workflow Orchestrator** — Coordinates the full new-hire workflow across IT provisioning, HR paperwork, training assignment, and manager check-ins with automated nudging.
+**[Intermediate] Employee Onboarding Workflow Orchestrator** - Coordinates the full new-hire workflow across IT provisioning, HR paperwork, training assignment, and manager check-ins with automated nudging.
 - Problem/Value: Onboarding is a multi-department coordination task that frequently drops steps, creating a poor new-hire experience.
 - Architecture: Workflow orchestrator (state machine) with an LLM layer generating personalized welcome content and answering new-hire FAQs (RAG over company handbook); deterministic task-completion tracking.
 - Key APIs: Claude API, Workday/BambooHR, Okta (account provisioning trigger), Slack, Google Workspace.
@@ -780,7 +780,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,000/mo.
 - Monetization: Per-new-hire pricing or flat HR-tech tier, $200-800/mo.
 
-**[Advanced] Supply Chain Exception-Handling Workflow** — Monitors shipment/inventory data streams, autonomously resolves routine exceptions (reroute, reorder), and escalates complex disruptions with a synthesized decision brief.
+**[Advanced] Supply Chain Exception-Handling Workflow** - Monitors shipment/inventory data streams, autonomously resolves routine exceptions (reroute, reorder), and escalates complex disruptions with a synthesized decision brief.
 - Problem/Value: Supply chain teams are reactive, drowning in exception alerts without prioritization or context.
 - Architecture: Monitoring agent (continuous stream processing, anomaly detection), Resolution Agent (executes pre-approved playbook actions for known exception types), Escalation Agent (synthesizes a decision brief with options/tradeoffs for novel disruptions).
 - Key APIs: Claude API, SAP/Oracle SCM, freight/logistics provider APIs, Slack, Postgres, Kafka (stream processing).
@@ -788,9 +788,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 8/10 | Team: 4-5 eng | Dev: 14 wks | Cost: ~$3,000/mo.
 - Monetization: Enterprise license by shipment volume, $50k-200k/yr.
 
-**[Enterprise] Cross-System Regulatory Reporting Workflow** — Aggregates data from dozens of internal systems to autonomously assemble and validate regulatory filings (financial, environmental, safety) across multiple jurisdictions.
+**[Enterprise] Cross-System Regulatory Reporting Workflow** - Aggregates data from dozens of internal systems to autonomously assemble and validate regulatory filings (financial, environmental, safety) across multiple jurisdictions.
 - Problem/Value: Regulatory reporting is high-stakes, deadline-driven, and requires reconciling data across systems that were never designed to talk to each other.
-- Architecture: Data Aggregation Agent (per-system connectors), Reconciliation Agent (identifies and flags data inconsistencies across sources — never auto-corrects, always flags for human resolution), Filing Assembly Agent (constrained drafting into jurisdiction-specific templates), Validation Agent (checks completeness against regulatory checklist) — every filing requires compliance-officer sign-off before submission, no exceptions.
+- Architecture: Data Aggregation Agent (per-system connectors), Reconciliation Agent (identifies and flags data inconsistencies across sources - never auto-corrects, always flags for human resolution), Filing Assembly Agent (constrained drafting into jurisdiction-specific templates), Validation Agent (checks completeness against regulatory checklist) - every filing requires compliance-officer sign-off before submission, no exceptions.
 - Key APIs: Claude API, ERP/financial systems (SAP, Oracle), Postgres, S3, jurisdiction-specific e-filing APIs where available.
 - Data model: `filings(id, jurisdiction, period, source_data jsonb, reconciliation_flags jsonb, status)`.
 - Complexity: 9/10 | Team: 6+ eng + compliance SMEs per jurisdiction | Dev: 6-9 months | Cost: $12,000+/mo.
@@ -799,23 +799,23 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## Multi-Agent Systems
 
-**[Beginner] Two-Agent Content Editorial Pair** — A Writer agent and an Editor agent that iterate on a draft together before delivering to the human, simulating a writer/editor relationship.
+**[Beginner] Two-Agent Content Editorial Pair** - A Writer agent and an Editor agent that iterate on a draft together before delivering to the human, simulating a writer/editor relationship.
 - Problem/Value: Single-pass AI drafts often need multiple rounds of self-improvement that most tools skip.
-- Architecture: Writer drafts, Editor critiques against a style guide, Writer revises — fixed 2-3 round loop, then human sees final.
+- Architecture: Writer drafts, Editor critiques against a style guide, Writer revises - fixed 2-3 round loop, then human sees final.
 - Key APIs: Claude API, Google Docs/Notion export.
 - Data model: `drafts(id, round, agent, text, critique)`.
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$500/mo.
 - Monetization: Feature within a broader content tool, or $19/mo standalone.
 
-**[Intermediate] Research-and-Fact-Check Agent Pair** — A Research Agent gathers claims/sources on a topic; a Fact-Check Agent independently verifies each claim against sources before final synthesis, flagging unverifiable claims.
+**[Intermediate] Research-and-Fact-Check Agent Pair** - A Research Agent gathers claims/sources on a topic; a Fact-Check Agent independently verifies each claim against sources before final synthesis, flagging unverifiable claims.
 - Problem/Value: AI research summaries are only as trustworthy as their verification step, which most tools skip.
-- Architecture: Research Agent (web search + synthesis), independent Fact-Check Agent (re-searches each claim separately, doesn't trust Research Agent's citations blindly) — deliberate adversarial-verification pattern.
+- Architecture: Research Agent (web search + synthesis), independent Fact-Check Agent (re-searches each claim separately, doesn't trust Research Agent's citations blindly) - deliberate adversarial-verification pattern.
 - Key APIs: Claude API, Tavily, web_fetch equivalent, Postgres.
 - Data model: `research_reports(id, claims jsonb, verification_status jsonb)`.
 - Complexity: 5/10 | Team: 2 eng | Dev: 6-8 wks | Cost: ~$1,200/mo (search API costs scale with claim count).
 - Monetization: Per-report pricing or research-tool subscription, $29-99/mo.
 
-**[Advanced] Multi-Agent Competitive Debate System for Decision Support** — Multiple agents argue different sides of a business decision (e.g., "should we enter market X") with a Judge agent synthesizing the strongest case from each side into a balanced recommendation brief.
+**[Advanced] Multi-Agent Competitive Debate System for Decision Support** - Multiple agents argue different sides of a business decision (e.g., "should we enter market X") with a Judge agent synthesizing the strongest case from each side into a balanced recommendation brief.
 - Problem/Value: Groupthink and single-perspective analysis lead to poor high-stakes decisions; structured adversarial analysis surfaces blind spots.
 - Architecture: N position agents (each argues a distinct stance with real evidence-gathering via tools), a Judge agent that doesn't just average but weighs argument quality/evidence strength, explicit disagreement surfacing rather than false consensus.
 - Key APIs: Claude API (different agents can use different models/temperatures for genuine perspective diversity), Tavily, internal data connectors relevant to the decision (financial systems, market data).
@@ -823,9 +823,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3 eng | Dev: 10 wks | Cost: ~$2,000/mo (multiple full agent runs per decision).
 - Monetization: Per-decision-analysis pricing for strategy/consulting use cases, $500-2,000 per report, or subscription for exec teams.
 
-**[Enterprise] Federated Multi-Agent Network Across Business Units** — Each business unit runs its own locally-governed agent (with its own data/tools), coordinated via a shared protocol for cross-unit queries, without centralizing sensitive data.
+**[Enterprise] Federated Multi-Agent Network Across Business Units** - Each business unit runs its own locally-governed agent (with its own data/tools), coordinated via a shared protocol for cross-unit queries, without centralizing sensitive data.
 - Problem/Value: Large enterprises can't centralize all data for governance/privacy/regulatory reasons but still need cross-unit AI-assisted coordination.
-- Architecture: Federated architecture — each BU agent stays within its own data boundary; a lightweight coordination protocol (structured request/response, no raw data transfer) allows cross-unit queries to be answered without data leaving its origin boundary; central Router agent only sees metadata, never underlying sensitive data.
+- Architecture: Federated architecture - each BU agent stays within its own data boundary; a lightweight coordination protocol (structured request/response, no raw data transfer) allows cross-unit queries to be answered without data leaving its origin boundary; central Router agent only sees metadata, never underlying sensitive data.
 - Key APIs: Claude API (deployed per-BU, potentially different cloud regions/providers per data residency requirement), internal message bus, Okta for cross-unit identity federation.
 - Data model: `federation_registry(id, bu_id, agent_endpoint, data_boundary)`, `cross_unit_queries(id, requesting_bu, target_bu, query_metadata jsonb, response_metadata jsonb)`.
 - Complexity: 9/10 | Team: 6+ eng | Dev: 6+ months | Cost: $10,000+/mo.
@@ -833,7 +833,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Assistants
 
-**[Beginner] Personal Email Drafting Assistant** — Drafts email replies in the user's voice based on a small set of example emails, with one-click send.
+**[Beginner] Personal Email Drafting Assistant** - Drafts email replies in the user's voice based on a small set of example emails, with one-click send.
 - Problem/Value: Email drafting is high-frequency, low-complexity work that's still time-consuming.
 - Architecture: Single agent, few-shot voice-matching from user's sent-mail history, no tools beyond send.
 - Key APIs: Claude API, Gmail/Microsoft 365.
@@ -841,7 +841,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1 eng | Dev: 3 wks | Cost: <$400/mo.
 - Monetization: $8-15/user/mo, or bundled into broader productivity suite.
 
-**[Intermediate] Executive Chief-of-Staff Assistant** — Manages an executive's calendar, prioritizes inbound requests, prepares meeting briefs by pulling relevant context from CRM/docs, and tracks follow-up commitments.
+**[Intermediate] Executive Chief-of-Staff Assistant** - Manages an executive's calendar, prioritizes inbound requests, prepares meeting briefs by pulling relevant context from CRM/docs, and tracks follow-up commitments.
 - Problem/Value: Executive assistants are expensive and scarce; this augments (not replaces) EA capacity for smaller companies without one.
 - Architecture: Single orchestrating agent with broad tool access (calendar, email, CRM, docs) and a daily-briefing generation routine; memory of the executive's stated priorities/preferences persists and refines over time.
 - Key APIs: Claude API, Google Workspace/Microsoft 365, Salesforce/HubSpot, Notion, Slack.
@@ -849,7 +849,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8-10 wks | Cost: ~$1,200/mo.
 - Monetization: $199-499/mo per executive.
 
-**[Advanced] Cross-Application Autonomous Desktop Assistant** — Operates across multiple desktop/web applications (browser, spreadsheet, email, internal tools) to complete multi-step workflows spanning tools that don't have APIs.
+**[Advanced] Cross-Application Autonomous Desktop Assistant** - Operates across multiple desktop/web applications (browser, spreadsheet, email, internal tools) to complete multi-step workflows spanning tools that don't have APIs.
 - Problem/Value: Many valuable workflows span legacy or API-less internal tools that can't be automated any other way.
 - Architecture: Computer-use agent (screen observation + action) combined with a planning layer that decomposes multi-app tasks into a step sequence, with checkpointed human review at risk points (before any submit/send/delete action).
 - Key APIs: Claude API (computer use), browser automation (Playwright/Browser Use), internal app screenshots/OCR where no API exists.
@@ -857,7 +857,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 8/10 | Team: 4 eng | Dev: 14 wks | Cost: ~$3,000/mo (compute-heavy for screen-based agents).
 - Monetization: Per-workflow-automated pricing or enterprise seat license, $99-299/user/mo.
 
-**[Enterprise] Company-Wide Knowledge-Grounded Assistant with Role-Aware Behavior** — A single assistant deployed org-wide that adapts its behavior, tone, and data access based on the requesting employee's role, with full governance integration.
+**[Enterprise] Company-Wide Knowledge-Grounded Assistant with Role-Aware Behavior** - A single assistant deployed org-wide that adapts its behavior, tone, and data access based on the requesting employee's role, with full governance integration.
 - Problem/Value: Point-solution assistants proliferate across departments with inconsistent quality and no central governance; employees want one trusted assistant, not fifteen.
 - Architecture: Single conversational front-end backed by role-aware RAG (permission-filtered retrieval per AI Applications' Enterprise Search entry) and a tool-routing layer that exposes different capabilities based on role (finance employees get finance-system tools, engineers get code-repo tools); built on top of a governance platform like AgentGrid for auditability.
 - Key APIs: Claude API, full enterprise system integration suite (Google Workspace/Microsoft 365, Salesforce, Workday, ServiceNow, GitHub), Okta, Qdrant/Weaviate with ACL-aware indexing.
@@ -867,7 +867,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Copilots
 
-**[Beginner] SQL Query Copilot for Analysts** — Converts natural-language questions into SQL against a connected database schema, with inline explanation and one-click execution.
+**[Beginner] SQL Query Copilot for Analysts** - Converts natural-language questions into SQL against a connected database schema, with inline explanation and one-click execution.
 - Problem/Value: Non-technical and junior analysts are bottlenecked waiting on data team for ad-hoc queries.
 - Architecture: Single agent with schema-aware prompt (auto-generated from DB introspection), query-validation pass before execution (read-only enforced at the DB connection level, not just prompt-level).
 - Key APIs: Claude API, Postgres/Snowflake/BigQuery connectors.
@@ -875,25 +875,25 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 5 wks | Cost: <$600/mo.
 - Monetization: $29-79/user/mo.
 
-**[Intermediate] Design Systems Copilot** — Helps product/design teams generate UI components consistent with their design system, flagging deviations and suggesting existing components instead of duplicating.
-- Problem/Value: Design system drift is a chronic problem — teams unknowingly rebuild existing components with inconsistent styling.
+**[Intermediate] Design Systems Copilot** - Helps product/design teams generate UI components consistent with their design system, flagging deviations and suggesting existing components instead of duplicating.
+- Problem/Value: Design system drift is a chronic problem - teams unknowingly rebuild existing components with inconsistent styling.
 - Architecture: RAG over the design system's component library and documentation; generation agent constrained to compose from existing components/tokens (similar constrained-drafting pattern to ClauseIQ's Redline Agent, applied to code/design).
 - Key APIs: Claude API, Figma API, GitHub (component library source), Storybook.
 - Data model: `component_library(id, name, props_schema, usage_examples)`, `generation_requests(id, prompt, output, components_used jsonb)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,000/mo.
 - Monetization: Per-seat, $20-40/designer-engineer/mo.
 
-**[Advanced] Codebase-Aware Engineering Copilot with Architectural Guardrails** — Goes beyond code completion to understand a specific codebase's architecture and enforce team-specific patterns/conventions during generation and review.
+**[Advanced] Codebase-Aware Engineering Copilot with Architectural Guardrails** - Goes beyond code completion to understand a specific codebase's architecture and enforce team-specific patterns/conventions during generation and review.
 - Problem/Value: Generic code-completion tools don't understand team-specific architectural decisions and often suggest patterns that violate them.
-- Architecture: Codebase indexing agent (builds a structural map of the repo, not just embeddings — module boundaries, dependency rules), Generation Agent constrained by architectural rules extracted from the map, Review Agent that checks PRs against the same rules.
+- Architecture: Codebase indexing agent (builds a structural map of the repo, not just embeddings - module boundaries, dependency rules), Generation Agent constrained by architectural rules extracted from the map, Review Agent that checks PRs against the same rules.
 - Key APIs: Claude API, GitHub/GitLab, tree-sitter-based code parsing, Qdrant for code semantic search.
 - Data model: `codebase_maps(id, repo_id, architecture_rules jsonb, module_graph jsonb)`, `pr_reviews(id, pr_id, violations jsonb)`.
 - Complexity: 8/10 | Team: 4 eng | Dev: 12-14 wks | Cost: ~$2,500/mo.
 - Monetization: Per-seat, $40-80/engineer/mo, enterprise tier with self-hosted option.
 
-**[Enterprise] Regulatory-Aware Copilot for Pharmaceutical Manufacturing** — Assists quality/manufacturing engineers with batch record review, deviation investigation, and CAPA drafting, fully aligned to GMP/FDA documentation requirements.
+**[Enterprise] Regulatory-Aware Copilot for Pharmaceutical Manufacturing** - Assists quality/manufacturing engineers with batch record review, deviation investigation, and CAPA drafting, fully aligned to GMP/FDA documentation requirements.
 - Problem/Value: Pharma manufacturing documentation is extremely high-stakes and time-consuming; errors can halt production or trigger regulatory action.
-- Architecture: Constrained drafting agent operating only within validated document templates, Deviation Analysis Agent cross-referencing batch data against specifications, full traceability of every AI suggestion to source data (required for FDA 21 CFR Part 11 electronic-records compliance) — human QA sign-off mandatory on all outputs, always.
+- Architecture: Constrained drafting agent operating only within validated document templates, Deviation Analysis Agent cross-referencing batch data against specifications, full traceability of every AI suggestion to source data (required for FDA 21 CFR Part 11 electronic-records compliance) - human QA sign-off mandatory on all outputs, always.
 - Key APIs: Claude API, MES (Manufacturing Execution System) integrations, LIMS (Lab Information Management), Veeva Vault (pharma-specific document management), S3 with validated-system controls.
 - Data model: `batch_records(id, product, deviations jsonb, capa_status)`, `deviation_investigations(id, batch_id, root_cause_analysis, capa_draft)`.
 - Complexity: 10/10 (technical + regulatory validation burden) | Team: 5-6 eng + regulatory/quality SME + validation specialist | Dev: 9-12 months (includes formal software validation) | Cost: $10,000+/mo.
@@ -901,15 +901,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI CRM
 
-**[Beginner] Automated Lead Enrichment on CRM Entry** — Every new lead created in the CRM is automatically enriched with firmographic and contact data, no manual research needed.
-- Problem/Value: Reps manually look up basic company info for every new lead — pure time waste.
+**[Beginner] Automated Lead Enrichment on CRM Entry** - Every new lead created in the CRM is automatically enriched with firmographic and contact data, no manual research needed.
+- Problem/Value: Reps manually look up basic company info for every new lead - pure time waste.
 - Architecture: Single agent triggered by CRM webhook, tool-calls enrichment API, writes structured fields back.
 - Key APIs: Claude API, HubSpot/Salesforce, Clearbit/Apollo enrichment API.
 - Data model: `enrichment_log(id, lead_id, fields_added jsonb, source)`.
 - Complexity: 2/10 | Team: 1 eng | Dev: 2-3 wks | Cost: <$500/mo.
 - Monetization: $49-99/mo add-on.
 
-**[Intermediate] AI Deal-Risk Scoring & Coaching** — Analyzes CRM activity (email cadence, call transcripts, stage duration) to flag at-risk deals and suggest specific next actions to the rep.
+**[Intermediate] AI Deal-Risk Scoring & Coaching** - Analyzes CRM activity (email cadence, call transcripts, stage duration) to flag at-risk deals and suggest specific next actions to the rep.
 - Problem/Value: Managers only catch at-risk deals in weekly pipeline review, often too late to intervene.
 - Architecture: Scoring agent runs on a schedule across all open deals, RAG over the org's historical won/lost deal patterns for calibration, generates a specific coaching suggestion per flagged deal (not just a risk score).
 - Key APIs: Claude API, Salesforce/HubSpot, Gong/Chorus (call transcript access), Slack for coaching alerts.
@@ -917,7 +917,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,300/mo.
 - Monetization: Per-seat add-on, $30-60/rep/mo.
 
-**[Advanced] Autonomous CRM Data-Hygiene Agent Swarm** — Continuously detects and resolves duplicate records, stale data, and inconsistent field values across the CRM without manual admin intervention.
+**[Advanced] Autonomous CRM Data-Hygiene Agent Swarm** - Continuously detects and resolves duplicate records, stale data, and inconsistent field values across the CRM without manual admin intervention.
 - Problem/Value: CRM data quality degrades constantly; dedicated data-hygiene work is unglamorous and chronically under-resourced.
 - Architecture: Detection Agent (identifies likely duplicates/inconsistencies via fuzzy matching + LLM judgment for ambiguous cases), Resolution Agent (proposes merges/corrections), human approval required for any destructive merge, auto-apply only for low-risk normalizations (e.g., standardizing "Corp." vs "Corporation").
 - Key APIs: Claude API, Salesforce/HubSpot bulk APIs, Postgres for staging/audit.
@@ -925,7 +925,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3 eng | Dev: 10 wks | Cost: ~$2,000/mo.
 - Monetization: Per-org subscription tied to CRM record volume, $300-1,200/mo.
 
-**[Enterprise] Unified Customer Intelligence Layer Across CRM, Support, and Product Usage** — Builds a single AI-queryable customer 360 view spanning sales, support, billing, and product-usage systems for account teams and executives.
+**[Enterprise] Unified Customer Intelligence Layer Across CRM, Support, and Product Usage** - Builds a single AI-queryable customer 360 view spanning sales, support, billing, and product-usage systems for account teams and executives.
 - Problem/Value: Enterprise customer data is fragmented across many systems; no single view of account health exists without manual cross-referencing.
 - Architecture: Federated data-aggregation layer (per-source connectors) feeding a unified account-health scoring model; conversational query agent lets any authorized user ask cross-system questions ("show me all accounts with declining usage and open support escalations") with permission-aware results.
 - Key APIs: Claude API, Salesforce, Zendesk/Intercom, Stripe/billing systems, product analytics (Amplitude/Mixpanel), Snowflake for the underlying data warehouse.
@@ -935,7 +935,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Sales
 
-**[Beginner] Call Transcript Summarizer with CRM Auto-Log** — Transcribes and summarizes sales calls, auto-populates CRM notes and next-step fields.
+**[Beginner] Call Transcript Summarizer with CRM Auto-Log** - Transcribes and summarizes sales calls, auto-populates CRM notes and next-step fields.
 - Problem/Value: Reps skip or rush CRM logging after calls, losing institutional knowledge.
 - Architecture: Single agent, transcription tool + structured summary extraction, CRM write-back.
 - Key APIs: Claude API, Zoom/Gong transcript access, Salesforce/HubSpot.
@@ -943,7 +943,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1 eng | Dev: 3 wks | Cost: <$500/mo.
 - Monetization: $20-40/user/mo.
 
-**[Intermediate] Proposal & Pricing Generator** — Generates customer-specific proposals with pricing tiers based on discovery-call data and product usage, ready for rep review.
+**[Intermediate] Proposal & Pricing Generator** - Generates customer-specific proposals with pricing tiers based on discovery-call data and product usage, ready for rep review.
 - Problem/Value: Proposal creation is templated but still consumes hours per deal, especially for complex/custom pricing.
 - Architecture: Single agent with RAG over past proposals + a pricing-policy tool-call for tier calculation, structured document generation.
 - Key APIs: Claude API, Salesforce, PandaDoc/DocuSign, pricing/CPQ system.
@@ -951,15 +951,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 4/10 | Team: 2 eng | Dev: 6 wks | Cost: ~$800/mo.
 - Monetization: $99-249/mo per team.
 
-**[Advanced] AI Sales Coach with Live Call Guidance** — Listens to live sales calls (with consent) and surfaces real-time talk-track suggestions, objection-handling prompts, and competitive battlecards to the rep.
+**[Advanced] AI Sales Coach with Live Call Guidance** - Listens to live sales calls (with consent) and surfaces real-time talk-track suggestions, objection-handling prompts, and competitive battlecards to the rep.
 - Problem/Value: Real-time coaching during high-stakes calls is impossible for managers to provide at scale; reps improvise on objections they've never practiced handling.
-- Architecture: Streaming speech-to-text feeding a low-latency agent that classifies conversation moments (objection raised, competitor mentioned, buying signal) and surfaces relevant guidance via a discreet UI overlay — latency is the core engineering challenge here, not reasoning quality.
+- Architecture: Streaming speech-to-text feeding a low-latency agent that classifies conversation moments (objection raised, competitor mentioned, buying signal) and surfaces relevant guidance via a discreet UI overlay - latency is the core engineering challenge here, not reasoning quality.
 - Key APIs: Claude API (low-latency mode), real-time speech-to-text (Deepgram/AssemblyAI), Salesforce for battlecard/objection-response library, WebSocket infrastructure.
 - Data model: `live_call_sessions(id, deal_id, transcript_stream, guidance_events jsonb)`.
 - Complexity: 8/10 | Team: 4 eng (real-time systems expertise required) | Dev: 12-14 wks | Cost: ~$3,000/mo (streaming infra + inference).
 - Monetization: Per-seat premium tier, $99-149/rep/mo.
 
-**[Enterprise] Revenue Intelligence Platform with Predictive Forecasting** — Aggregates all deal/activity/market signal data across the sales org to produce AI-driven forecast rollups with confidence intervals and scenario modeling for leadership.
+**[Enterprise] Revenue Intelligence Platform with Predictive Forecasting** - Aggregates all deal/activity/market signal data across the sales org to produce AI-driven forecast rollups with confidence intervals and scenario modeling for leadership.
 - Problem/Value: Sales forecasts are notoriously unreliable (rep sandbagging, optimism bias); leadership needs a data-grounded second opinion.
 - Architecture: Forecasting model (statistical + LLM-assisted narrative) trained/calibrated on the org's historical deal outcomes, combined with a Scenario Agent that models "what if" adjustments (e.g., "what if we lose our top 3 reps' pipeline") for leadership planning.
 - Key APIs: Claude API, Salesforce, Snowflake/data warehouse, Tableau/Looker for visualization layer, Slack for forecast-call digests.
@@ -969,7 +969,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Marketing
 
-**[Beginner] SEO Content Brief Generator** — Given a target keyword, researches SERP competitors and generates a structured content brief (outline, key questions, competitor gaps).
+**[Beginner] SEO Content Brief Generator** - Given a target keyword, researches SERP competitors and generates a structured content brief (outline, key questions, competitor gaps).
 - Problem/Value: Content briefs take hours of manual SERP research per article.
 - Architecture: Single agent, web search tool-calling, structured output.
 - Key APIs: Claude API, Tavily, SEO data provider (Ahrefs/SEMrush API if available).
@@ -977,15 +977,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1 eng | Dev: 3-4 wks | Cost: <$600/mo.
 - Monetization: $29-79/mo or per-brief pricing.
 
-**[Intermediate] Campaign Performance Analyst Agent** — Pulls performance data across ad platforms (Google, Meta, LinkedIn), identifies underperforming segments, and recommends specific budget reallocations.
-- Problem/Value: Marketers manually cross-reference multiple ad dashboards to spot optimization opportunities — slow and inconsistent.
+**[Intermediate] Campaign Performance Analyst Agent** - Pulls performance data across ad platforms (Google, Meta, LinkedIn), identifies underperforming segments, and recommends specific budget reallocations.
+- Problem/Value: Marketers manually cross-reference multiple ad dashboards to spot optimization opportunities - slow and inconsistent.
 - Architecture: Data aggregation agent (parallel API pulls) + analysis agent applying a statistical significance check before recommending changes (avoids recommending action on noisy small-sample data).
 - Key APIs: Claude API, Google Ads API, Meta Marketing API, LinkedIn Campaign Manager API, Postgres.
 - Data model: `campaign_performance(id, platform, campaign_id, metrics jsonb, date)`, `recommendations(id, campaign_id, action, confidence, rationale)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: $199-499/mo per org.
 
-**[Advanced] Autonomous A/B Testing & Creative Generation Engine** — Generates ad creative variants, deploys them as tests, monitors performance, and autonomously reallocates spend to winners within defined guardrails.
+**[Advanced] Autonomous A/B Testing & Creative Generation Engine** - Generates ad creative variants, deploys them as tests, monitors performance, and autonomously reallocates spend to winners within defined guardrails.
 - Problem/Value: Creative testing velocity is limited by manual creative production and analysis cycles.
 - Architecture: Creative Generation Agent (copy + layout variants within brand guidelines), Deployment Agent (pushes variants to ad platforms), Analysis Agent (statistical monitoring), Budget Reallocation Agent (executes within pre-approved spend-shift limits, escalates larger reallocations to human).
 - Key APIs: Claude API (plus image-gen API for visual variants), Google Ads/Meta Ads APIs, Postgres, Redis for real-time performance monitoring.
@@ -993,7 +993,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 8/10 | Team: 4 eng | Dev: 12-14 wks | Cost: ~$3,000/mo (ad spend excluded).
 - Monetization: % of ad spend managed (typically 5-10%) or flat enterprise tier.
 
-**[Enterprise] Cross-Channel Marketing Attribution & Mix-Modeling Platform** — Builds a unified, privacy-compliant attribution model across all marketing channels for large advertisers, replacing fragmented last-click reporting with AI-assisted media mix modeling.
+**[Enterprise] Cross-Channel Marketing Attribution & Mix-Modeling Platform** - Builds a unified, privacy-compliant attribution model across all marketing channels for large advertisers, replacing fragmented last-click reporting with AI-assisted media mix modeling.
 - Problem/Value: Enterprise advertisers spend tens of millions across channels with no reliable unified attribution, especially post-cookie-deprecation.
 - Architecture: Statistical media-mix-modeling engine (the core is econometric, not LLM) with an LLM-powered insight-narrative layer that translates model output into actionable recommendations for marketing leadership; Scenario Agent for budget-planning "what-if" analysis.
 - Key APIs: Claude API, all major ad platform APIs, first-party data warehouse (Snowflake/BigQuery), Tableau/Looker.
@@ -1003,7 +1003,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Customer Support
 
-**[Beginner] FAQ Chatbot Grounded in Help Center** — Answers customer questions using RAG over the existing help center, with confidence-gated handoff to a human.
+**[Beginner] FAQ Chatbot Grounded in Help Center** - Answers customer questions using RAG over the existing help center, with confidence-gated handoff to a human.
 - Problem/Value: Repetitive FAQ questions clog live support queues.
 - Architecture: Single RAG agent, confidence threshold for handoff, no tool access beyond retrieval.
 - Key APIs: Claude API, Qdrant, Zendesk/Intercom widget embed.
@@ -1011,15 +1011,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1-2 eng | Dev: 3-4 wks | Cost: <$500/mo.
 - Monetization: $49-149/mo.
 
-**[Intermediate] Order-Status & Account-Action Support Agent** — Handles account-specific requests (order status, subscription changes, basic refunds within policy) by taking real actions in connected systems, not just answering questions.
-- Problem/Value: Most support volume is transactional and doesn't need a human — but requires safe write-access, not just RAG.
+**[Intermediate] Order-Status & Account-Action Support Agent** - Handles account-specific requests (order status, subscription changes, basic refunds within policy) by taking real actions in connected systems, not just answering questions.
+- Problem/Value: Most support volume is transactional and doesn't need a human - but requires safe write-access, not just RAG.
 - Architecture: Single agent with scoped write-tools (order lookup, subscription modification, refund within pre-approved limits) and a hard policy gate for anything outside those limits.
 - Key APIs: Claude API, Shopify/order management system, Stripe (subscription/refund actions), Zendesk.
 - Data model: `support_actions(id, ticket_id, action_type, amount, auto_approved boolean)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: Per-resolution pricing or flat tier, $299-999/mo.
 
-**[Advanced] Multi-Agent Technical Support System for Complex Products** — For B2B/technical products, a multi-agent system diagnoses issues by querying logs/system state (not just docs), reproduces the problem where possible, and drafts a fix or clear escalation with full diagnostic context.
+**[Advanced] Multi-Agent Technical Support System for Complex Products** - For B2B/technical products, a multi-agent system diagnoses issues by querying logs/system state (not just docs), reproduces the problem where possible, and drafts a fix or clear escalation with full diagnostic context.
 - Problem/Value: Technical support for complex products requires deep system knowledge that generic chatbots lack, and escalations to engineering lack proper diagnostic context.
 - Architecture: Diagnostic Agent (queries customer's system logs/state via API with consent), Reproduction Agent (attempts to reproduce in a sandboxed environment where feasible), Resolution Agent (drafts fix instructions or, if engineering-level, a fully-diagnosed escalation ticket).
 - Key APIs: Claude API, customer's logging/observability system (Datadog, custom log APIs), internal ticketing (Jira/Linear) for escalation, sandboxed execution environment.
@@ -1027,7 +1027,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 8/10 | Team: 4 eng | Dev: 12-14 wks | Cost: ~$2,800/mo.
 - Monetization: Enterprise support-tier add-on, $2,000-8,000/mo depending on ticket volume/complexity.
 
-**[Enterprise] Global Multi-Language, Multi-Regulatory Support Platform** — Support automation platform for enterprises operating across many countries, handling language, regulatory disclosure requirements (financial services, healthcare), and region-specific escalation paths natively.
+**[Enterprise] Global Multi-Language, Multi-Regulatory Support Platform** - Support automation platform for enterprises operating across many countries, handling language, regulatory disclosure requirements (financial services, healthcare), and region-specific escalation paths natively.
 - Problem/Value: Global enterprises need consistent support quality across languages and jurisdictions, each with different regulatory disclosure/consent requirements.
 - Architecture: Core triage/resolution agent architecture (as in TriageIQ flagship) extended with a per-jurisdiction policy layer (required disclosures, data-residency-aware routing, region-specific escalation contacts) and native multi-language handling without quality degradation.
 - Key APIs: Claude API, regional helpdesk deployments (data residency), translation validation layer, region-specific compliance data.
@@ -1038,7 +1038,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Research
 
-**[Beginner] Literature Summary Generator** — Given a topic, retrieves and summarizes recent papers/articles into a digestible brief with citations.
+**[Beginner] Literature Summary Generator** - Given a topic, retrieves and summarizes recent papers/articles into a digestible brief with citations.
 - Problem/Value: Staying current on a research area requires reading far more than most professionals have time for.
 - Architecture: Single agent, web/academic search tool-calling, citation-preserving synthesis (paraphrased, not reproduced).
 - Key APIs: Claude API, Tavily, Semantic Scholar/arXiv API.
@@ -1046,7 +1046,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1 eng | Dev: 3 wks | Cost: <$500/mo.
 - Monetization: $19-49/mo.
 
-**[Intermediate] Competitive Intelligence Monitoring Agent** — Continuously monitors competitor websites, job postings, and public filings, alerting on meaningful changes (pricing, new features, hiring patterns).
+**[Intermediate] Competitive Intelligence Monitoring Agent** - Continuously monitors competitor websites, job postings, and public filings, alerting on meaningful changes (pricing, new features, hiring patterns).
 - Problem/Value: Manual competitive monitoring is inconsistent and reactive.
 - Architecture: Scheduled agent, Firecrawl-based diffing against prior snapshots, LLM classifies whether a detected change is "meaningful" (filters noise from every-page-changes-slightly).
 - Key APIs: Claude API, Firecrawl, Tavily, Slack for alerts.
@@ -1054,7 +1054,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2 eng | Dev: 7 wks | Cost: ~$1,000/mo.
 - Monetization: $99-299/mo per org.
 
-**[Advanced] Autonomous Market Research Agent with Primary + Secondary Synthesis** — Combines secondary research (web/reports) with primary research (auto-generated survey deployment and response analysis) to produce full market sizing/opportunity reports.
+**[Advanced] Autonomous Market Research Agent with Primary + Secondary Synthesis** - Combines secondary research (web/reports) with primary research (auto-generated survey deployment and response analysis) to produce full market sizing/opportunity reports.
 - Problem/Value: Full market research projects (secondary + primary) typically require expensive consultants and weeks of turnaround.
 - Architecture: Secondary Research Agent (broad synthesis), Survey Design Agent (generates a targeted survey instrument from the research gaps identified), Response Analysis Agent (statistical + qualitative synthesis of returned survey data), Report Assembly Agent.
 - Key APIs: Claude API, Tavily, survey platform API (Typeform/SurveyMonkey), statistical analysis via code execution, Postgres.
@@ -1062,7 +1062,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3-4 eng | Dev: 10-12 wks | Cost: ~$2,200/mo (survey distribution costs extra).
 - Monetization: Per-project pricing, $2,000-10,000/report, or subscription for continuous market monitoring.
 
-**[Enterprise] Pharmaceutical R&D Literature & Patent Intelligence Platform** — Continuously monitors global scientific literature, clinical trial registries, and patent filings relevant to a pharma company's pipeline, synthesizing competitive and scientific intelligence for R&D leadership.
+**[Enterprise] Pharmaceutical R&D Literature & Patent Intelligence Platform** - Continuously monitors global scientific literature, clinical trial registries, and patent filings relevant to a pharma company's pipeline, synthesizing competitive and scientific intelligence for R&D leadership.
 - Problem/Value: Pharma R&D decisions depend on comprehensive awareness of a fast-moving global literature/patent/trial landscape that no team can manually track completely.
 - Architecture: Multi-source Monitoring Agent (PubMed, ClinicalTrials.gov, patent databases, preprint servers), Relevance Scoring Agent calibrated to the company's specific pipeline/therapeutic areas, Synthesis Agent producing structured intelligence briefs with full provenance (critical for R&D decisions with IP and regulatory implications).
 - Key APIs: Claude API, PubMed/NCBI API, ClinicalTrials.gov API, patent database APIs (USPTO, EPO), Qdrant for long-term corpus search, S3.
@@ -1072,7 +1072,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Knowledge Management
 
-**[Beginner] Auto-Tagging & Organization for Team Wiki** — Automatically tags, categorizes, and cross-links new wiki/Notion pages as they're created, keeping the knowledge base navigable without manual curation.
+**[Beginner] Auto-Tagging & Organization for Team Wiki** - Automatically tags, categorizes, and cross-links new wiki/Notion pages as they're created, keeping the knowledge base navigable without manual curation.
 - Problem/Value: Team wikis become unusable junk drawers within months of good intentions.
 - Architecture: Single agent triggered on page creation/edit, classifies against existing taxonomy, suggests cross-links via semantic similarity.
 - Key APIs: Claude API, Notion/Confluence API, Qdrant.
@@ -1080,15 +1080,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$600/mo.
 - Monetization: $10-20/user/mo add-on.
 
-**[Intermediate] Institutional Knowledge Capture from Slack/Meetings** — Passively monitors Slack threads and meeting transcripts to detect and extract decisions, tribal knowledge, and undocumented processes, proposing wiki entries.
+**[Intermediate] Institutional Knowledge Capture from Slack/Meetings** - Passively monitors Slack threads and meeting transcripts to detect and extract decisions, tribal knowledge, and undocumented processes, proposing wiki entries.
 - Problem/Value: Critical institutional knowledge lives in people's heads and scattered Slack threads, lost when they leave or forget.
-- Architecture: Extraction agent scans conversations for decision/process patterns (not just any message — a classifier gate first), proposes structured wiki drafts for human review before publishing (never auto-publishes, since misattributed "decisions" would be actively harmful).
+- Architecture: Extraction agent scans conversations for decision/process patterns (not just any message - a classifier gate first), proposes structured wiki drafts for human review before publishing (never auto-publishes, since misattributed "decisions" would be actively harmful).
 - Key APIs: Claude API, Slack, Zoom/Meet transcripts, Notion/Confluence.
 - Data model: `captured_knowledge(id, source, extracted_content, proposed_wiki_entry, review_status)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,300/mo.
 - Monetization: $299-799/mo per org.
 
-**[Advanced] Enterprise Knowledge Graph Construction & Maintenance Agent** — Builds and continuously maintains a structured knowledge graph (entities, relationships, ownership) from unstructured enterprise content, powering both search and downstream reasoning tasks.
+**[Advanced] Enterprise Knowledge Graph Construction & Maintenance Agent** - Builds and continuously maintains a structured knowledge graph (entities, relationships, ownership) from unstructured enterprise content, powering both search and downstream reasoning tasks.
 - Problem/Value: Flat document search misses relationship-based questions ("who else worked on projects like this," "what depends on this system") that only a graph structure can answer well.
 - Architecture: Entity Extraction Agent, Relationship Inference Agent, Graph Maintenance Agent (handles updates/deprecation as source docs change, resolves entity conflicts), all feeding a graph database queried by a natural-language-to-graph-query agent for end users.
 - Key APIs: Claude API, Neo4j or similar graph DB, source system connectors (Google Workspace, Confluence, GitHub, Slack), Qdrant for hybrid vector+graph retrieval.
@@ -1096,7 +1096,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 8/10 | Team: 4-5 eng | Dev: 14-16 wks | Cost: ~$3,000/mo.
 - Monetization: Enterprise license, $50k-150k/yr.
 
-**[Enterprise] Regulated-Industry Knowledge Management with Full Provenance & Version Control** — Knowledge management platform for regulated industries (pharma, finance, aerospace) where every piece of retrieved information must be traceable to an approved, version-controlled source with full change history.
+**[Enterprise] Regulated-Industry Knowledge Management with Full Provenance & Version Control** - Knowledge management platform for regulated industries (pharma, finance, aerospace) where every piece of retrieved information must be traceable to an approved, version-controlled source with full change history.
 - Problem/Value: In regulated industries, using outdated or unapproved information can have severe consequences; generic KM tools don't enforce document-control rigor.
 - Architecture: Retrieval is strictly scoped to documents in "approved" status within a formal document-control workflow (draft -> review -> approved -> superseded); every AI-generated answer cites the specific approved-version document ID; superseded documents are excluded from retrieval automatically upon new-version approval.
 - Key APIs: Claude API, document-control systems (Veeva Vault, MasterControl), Qdrant with version-aware indexing, S3.
@@ -1106,7 +1106,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Document Processing
 
-**[Beginner] Receipt & Expense Report Automation** — Extracts data from receipt photos/PDFs and auto-populates expense reports with policy-compliance flagging.
+**[Beginner] Receipt & Expense Report Automation** - Extracts data from receipt photos/PDFs and auto-populates expense reports with policy-compliance flagging.
 - Problem/Value: Manual expense reporting is a universally hated, low-value task.
 - Architecture: Single vision-enabled extraction agent, policy rule check.
 - Key APIs: Claude API (vision), Expensify/Ramp/Brex API.
@@ -1114,15 +1114,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1 eng | Dev: 3 wks | Cost: <$500/mo.
 - Monetization: $5-10/user/mo.
 
-**[Intermediate] Structured Data Extraction from Mixed-Format Documents (Insurance/Finance)** — Extracts structured data from highly variable document formats (different insurers' forms, different banks' statements) into a normalized schema.
+**[Intermediate] Structured Data Extraction from Mixed-Format Documents (Insurance/Finance)** - Extracts structured data from highly variable document formats (different insurers' forms, different banks' statements) into a normalized schema.
 - Problem/Value: Document format variability breaks simple template-based extraction; each new document type traditionally requires custom parsing logic.
-- Architecture: Single extraction agent using schema-guided extraction (not template matching) — generalizes across format variation because it reasons about content/meaning, not fixed positions; confidence scoring per field with human review queue for low-confidence extractions.
+- Architecture: Single extraction agent using schema-guided extraction (not template matching) - generalizes across format variation because it reasons about content/meaning, not fixed positions; confidence scoring per field with human review queue for low-confidence extractions.
 - Key APIs: Claude API (vision + long-context), S3, Postgres.
 - Data model: `documents(id, doc_type, extracted_fields jsonb, confidence_per_field jsonb)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: Per-page or per-document pricing, $0.10-0.50/page.
 
-**[Advanced] Multi-Document Cross-Reference & Reconciliation Engine** — Processes sets of related documents (e.g., PO + invoice + receiving report for three-way match, or loan application + supporting docs) and identifies inconsistencies across the set.
+**[Advanced] Multi-Document Cross-Reference & Reconciliation Engine** - Processes sets of related documents (e.g., PO + invoice + receiving report for three-way match, or loan application + supporting docs) and identifies inconsistencies across the set.
 - Problem/Value: Cross-document reconciliation (finding what doesn't match across a document set) is more valuable and harder than single-document extraction alone.
 - Architecture: Per-document Extraction Agent (parallel), Reconciliation Agent that compares extracted structured data across the document set and flags discrepancies with specific field-level evidence, not just a generic "mismatch" flag.
 - Key APIs: Claude API, S3, Postgres, ERP/loan-origination system integration depending on vertical.
@@ -1130,9 +1130,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3-4 eng | Dev: 10-12 wks | Cost: ~$2,000/mo.
 - Monetization: Per-document-set pricing or enterprise volume license, $500-2,000/mo.
 
-**[Enterprise] Litigation Document Review & Privilege Classification Platform** — Processes large-scale litigation document productions (millions of documents), classifying for relevance and privilege with full defensibility documentation for legal proceedings.
+**[Enterprise] Litigation Document Review & Privilege Classification Platform** - Processes large-scale litigation document productions (millions of documents), classifying for relevance and privilege with full defensibility documentation for legal proceedings.
 - Problem/Value: E-discovery document review is extremely expensive (traditionally hundreds of contract attorneys) and time-pressured under litigation deadlines.
-- Architecture: Relevance Classification Agent, Privilege Classification Agent (attorney-client privilege detection — extremely high stakes for false negatives), both with mandatory sampling-based human QA review meeting defensibility standards (courts have specific requirements for AI-assisted review methodology, e.g., TAR/technology-assisted-review protocols) — never fully autonomous, always a human-validated statistical process.
+- Architecture: Relevance Classification Agent, Privilege Classification Agent (attorney-client privilege detection - extremely high stakes for false negatives), both with mandatory sampling-based human QA review meeting defensibility standards (courts have specific requirements for AI-assisted review methodology, e.g., TAR/technology-assisted-review protocols) - never fully autonomous, always a human-validated statistical process.
 - Key APIs: Claude API, e-discovery platform integration (Relativity, Everlaw), S3, Postgres.
 - Data model: `documents(id, relevance_classification, privilege_classification, confidence, human_reviewed boolean)`, `qa_sampling_log(id, sample_size, agreement_rate)`.
 - Complexity: 9/10 (technical + legal defensibility requirements) | Team: 5-6 eng + litigation support SME | Dev: 6+ months | Cost: $8,000+/mo.
@@ -1140,7 +1140,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Data Analysis
 
-**[Beginner] Natural-Language Spreadsheet Q&A** — Users ask questions about an uploaded spreadsheet in plain English and get answers with the underlying calculation shown.
+**[Beginner] Natural-Language Spreadsheet Q&A** - Users ask questions about an uploaded spreadsheet in plain English and get answers with the underlying calculation shown.
 - Problem/Value: Non-technical users can't quickly answer ad-hoc questions from spreadsheet data.
 - Architecture: Single agent, code-execution tool (runs pandas-equivalent operations), shows work.
 - Key APIs: Claude API, code execution sandbox.
@@ -1148,25 +1148,25 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$600/mo.
 - Monetization: $19-39/mo.
 
-**[Intermediate] Automated Weekly Business Metrics Anomaly Detection** — Monitors core business metrics (revenue, churn, activation) and proactively surfaces statistically significant anomalies with a plain-English explanation of likely drivers.
+**[Intermediate] Automated Weekly Business Metrics Anomaly Detection** - Monitors core business metrics (revenue, churn, activation) and proactively surfaces statistically significant anomalies with a plain-English explanation of likely drivers.
 - Problem/Value: Metric anomalies often go unnoticed until they've compounded into a real problem; dashboards require someone to actively look.
-- Architecture: Statistical anomaly detection (deterministic) feeding an LLM explanation agent that investigates likely drivers by querying related dimension breakdowns (not guessing — actually pulling the data that supports its explanation).
+- Architecture: Statistical anomaly detection (deterministic) feeding an LLM explanation agent that investigates likely drivers by querying related dimension breakdowns (not guessing - actually pulling the data that supports its explanation).
 - Key APIs: Claude API, data warehouse connection (Snowflake/BigQuery/Postgres), code execution, Slack for alerts.
 - Data model: `metric_snapshots(id, metric, value, date)`, `anomalies(id, metric, detected_at, explanation, supporting_data jsonb)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,300/mo.
 - Monetization: $299-799/mo per org.
 
-**[Advanced] Autonomous Data Analyst Agent for Ad-Hoc Business Questions** — Business users ask open-ended analytical questions in Slack; the agent explores the data warehouse, forms and tests hypotheses, and returns a full analysis with visualizations, not just a single number.
+**[Advanced] Autonomous Data Analyst Agent for Ad-Hoc Business Questions** - Business users ask open-ended analytical questions in Slack; the agent explores the data warehouse, forms and tests hypotheses, and returns a full analysis with visualizations, not just a single number.
 - Problem/Value: Data teams are bottlenecked on ad-hoc analysis requests that pull them away from higher-leverage work.
-- Architecture: Planning agent decomposes the open-ended question into sub-analyses, Execution agent runs iterative code-execution queries against the warehouse (multi-step exploratory analysis, not single-query lookup), Visualization agent generates charts, Synthesis agent writes the narrative answer — full ReAct loop with self-correction when initial queries don't answer the actual question.
+- Architecture: Planning agent decomposes the open-ended question into sub-analyses, Execution agent runs iterative code-execution queries against the warehouse (multi-step exploratory analysis, not single-query lookup), Visualization agent generates charts, Synthesis agent writes the narrative answer - full ReAct loop with self-correction when initial queries don't answer the actual question.
 - Key APIs: Claude API, Snowflake/BigQuery, code execution sandbox, Slack, chart-rendering library.
 - Data model: `analysis_requests(id, question, sub_analyses jsonb, final_report, charts jsonb)`.
 - Complexity: 7/10 | Team: 3-4 eng | Dev: 10-12 wks | Cost: ~$2,200/mo (warehouse query costs scale with usage).
 - Monetization: Per-seat, $79-199/user/mo, or usage-based on analyses run.
 
-**[Enterprise] Autonomous Financial Planning & Analysis (FP&A) Agent** — Continuously monitors actuals against budget/forecast across all business units, autonomously investigates variances, and prepares board-ready variance narratives and updated forecasts.
+**[Enterprise] Autonomous Financial Planning & Analysis (FP&A) Agent** - Continuously monitors actuals against budget/forecast across all business units, autonomously investigates variances, and prepares board-ready variance narratives and updated forecasts.
 - Problem/Value: FP&A teams spend enormous effort on manual variance analysis and forecast updates every close cycle.
-- Architecture: Variance Detection Agent (deterministic threshold-based, standard FP&A practice), Investigation Agent (drills into driver-level data to explain the variance, cross-referencing multiple systems), Forecast Update Agent (proposes updated forecast with rationale, human FP&A team approves before it becomes official), Narrative Agent (drafts board-ready commentary) — every output remains advisory, final numbers always signed off by finance leadership given fiduciary/reporting stakes.
+- Architecture: Variance Detection Agent (deterministic threshold-based, standard FP&A practice), Investigation Agent (drills into driver-level data to explain the variance, cross-referencing multiple systems), Forecast Update Agent (proposes updated forecast with rationale, human FP&A team approves before it becomes official), Narrative Agent (drafts board-ready commentary) - every output remains advisory, final numbers always signed off by finance leadership given fiduciary/reporting stakes.
 - Key APIs: Claude API, ERP/financial systems (NetSuite, SAP, Oracle), Snowflake, Anaplan/Adaptive Insights integration, code execution.
 - Data model: `variance_analyses(id, period, bu, variance_amount, driver_breakdown jsonb, narrative)`, `forecast_updates(id, period, proposed jsonb, approved_by)`.
 - Complexity: 8/10 | Team: 5 eng + FP&A domain expert | Dev: 14-16 wks | Cost: ~$4,000/mo.
@@ -1174,7 +1174,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Operations
 
-**[Beginner] Automated Incident Triage & On-Call Routing** — Classifies incoming production alerts by severity and routes to the correct on-call engineer with relevant runbook links attached.
+**[Beginner] Automated Incident Triage & On-Call Routing** - Classifies incoming production alerts by severity and routes to the correct on-call engineer with relevant runbook links attached.
 - Problem/Value: Alert fatigue and misrouted incidents delay resolution during critical moments.
 - Architecture: Single agent, classification + tool-call to on-call system, runbook RAG lookup.
 - Key APIs: Claude API, PagerDuty/Opsgenie, Qdrant (runbook search), Slack.
@@ -1182,15 +1182,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$600/mo.
 - Monetization: $199-499/mo per org.
 
-**[Intermediate] Automated Root-Cause Analysis Assistant for Incidents** — After an incident is resolved, gathers logs/metrics/deploy history and drafts a structured post-mortem with a proposed root-cause hypothesis for engineer review.
+**[Intermediate] Automated Root-Cause Analysis Assistant for Incidents** - After an incident is resolved, gathers logs/metrics/deploy history and drafts a structured post-mortem with a proposed root-cause hypothesis for engineer review.
 - Problem/Value: Post-mortems are valuable but often skipped or rushed due to the effort of manually reconstructing the incident timeline.
-- Architecture: Data Aggregation Agent pulls logs/metrics/deploys/alerts within the incident window, Timeline Construction Agent builds a chronological narrative, Hypothesis Agent proposes likely root cause with supporting evidence — always framed as a draft hypothesis for engineer validation, never presented as confirmed root cause.
+- Architecture: Data Aggregation Agent pulls logs/metrics/deploys/alerts within the incident window, Timeline Construction Agent builds a chronological narrative, Hypothesis Agent proposes likely root cause with supporting evidence - always framed as a draft hypothesis for engineer validation, never presented as confirmed root cause.
 - Key APIs: Claude API, Datadog/observability platform, GitHub (deploy history), PagerDuty, Slack.
 - Data model: `postmortems(id, incident_id, timeline jsonb, hypothesis, evidence jsonb, status)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,300/mo.
 - Monetization: $299-699/mo per org.
 
-**[Advanced] Autonomous Infrastructure Cost Optimization Agent** — Continuously analyzes cloud infrastructure usage and cost data, identifies optimization opportunities (rightsizing, reserved capacity, unused resources), and executes low-risk changes automatically within guardrails.
+**[Advanced] Autonomous Infrastructure Cost Optimization Agent** - Continuously analyzes cloud infrastructure usage and cost data, identifies optimization opportunities (rightsizing, reserved capacity, unused resources), and executes low-risk changes automatically within guardrails.
 - Problem/Value: Cloud cost optimization requires constant attention that engineering teams deprioritize until costs become a crisis.
 - Architecture: Analysis Agent (usage pattern detection across compute/storage/network), Recommendation Agent (prioritizes by savings impact and risk), Execution Agent (auto-applies pre-approved low-risk changes like unattached-volume deletion; higher-risk changes like instance rightsizing require human approval with a one-click apply).
 - Key APIs: Claude API, AWS/GCP/Azure cost and usage APIs, Terraform (for auditable infra-as-code changes rather than direct API mutation), Slack.
@@ -1198,9 +1198,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3-4 eng | Dev: 10-12 wks | Cost: ~$2,200/mo.
 - Monetization: % of savings achieved (typical FinOps model, 15-25%) or flat platform fee.
 
-**[Enterprise] Autonomous Site Reliability Engineering (SRE) Agent Fleet** — A coordinated fleet of agents that monitor, diagnose, and execute pre-approved remediation actions across a large-scale production environment, with human SREs handling only genuinely novel incidents.
+**[Enterprise] Autonomous Site Reliability Engineering (SRE) Agent Fleet** - A coordinated fleet of agents that monitor, diagnose, and execute pre-approved remediation actions across a large-scale production environment, with human SREs handling only genuinely novel incidents.
 - Problem/Value: SRE teams at scale are perpetually understaffed relative to the alert/incident volume of large distributed systems.
-- Architecture: Monitoring Agent (continuous anomaly detection across the fleet), Diagnostic Agent (correlates signals across services to localize root cause in distributed systems — a genuinely hard technical problem), Remediation Agent (executes only pre-approved runbook actions via infrastructure-as-code, strict allowlist of permitted actions, full rollback capability), Escalation Agent (hands off to human SRE with full diagnostic context for anything outside the allowlist) — this system explicitly never takes destructive or novel action autonomously, only pre-approved, tested, reversible remediations.
+- Architecture: Monitoring Agent (continuous anomaly detection across the fleet), Diagnostic Agent (correlates signals across services to localize root cause in distributed systems - a genuinely hard technical problem), Remediation Agent (executes only pre-approved runbook actions via infrastructure-as-code, strict allowlist of permitted actions, full rollback capability), Escalation Agent (hands off to human SRE with full diagnostic context for anything outside the allowlist) - this system explicitly never takes destructive or novel action autonomously, only pre-approved, tested, reversible remediations.
 - Key APIs: Claude API, Datadog/Prometheus, Kubernetes API, Terraform, PagerDuty, internal runbook-as-code repository.
 - Data model: `remediation_playbooks(id, trigger_pattern, actions jsonb, approval_status)`, `autonomous_actions(id, incident_id, action_taken, outcome, rolled_back boolean)`.
 - Complexity: 9/10 | Team: 6+ eng (deep SRE/distributed-systems expertise required) | Dev: 6+ months | Cost: $10,000+/mo.
@@ -1208,7 +1208,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI HR
 
-**[Beginner] Employee Policy Q&A Assistant** — Answers employee questions about HR policy (PTO, benefits, expense policy) grounded in the company handbook, with escalation to HR for sensitive topics.
+**[Beginner] Employee Policy Q&A Assistant** - Answers employee questions about HR policy (PTO, benefits, expense policy) grounded in the company handbook, with escalation to HR for sensitive topics.
 - Problem/Value: HR fields the same repetitive policy questions constantly.
 - Architecture: Single RAG agent with a hard exclusion list for sensitive topics (harassment, legal, termination) that always routes to a human, never answered by AI.
 - Key APIs: Claude API, Qdrant, Slack, BambooHR/Workday for policy doc source.
@@ -1216,7 +1216,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1-2 eng | Dev: 3-4 wks | Cost: <$500/mo.
 - Monetization: $99-249/mo per org.
 
-**[Intermediate] Pulse Survey Analysis & Sentiment Trend Agent** — Analyzes open-ended employee survey responses at scale, identifying themes and sentiment trends over time without exposing individual responses to managers (aggregation for anonymity protection).
+**[Intermediate] Pulse Survey Analysis & Sentiment Trend Agent** - Analyzes open-ended employee survey responses at scale, identifying themes and sentiment trends over time without exposing individual responses to managers (aggregation for anonymity protection).
 - Problem/Value: Open-ended survey text is rich but rarely analyzed deeply due to manual effort; anonymity concerns limit what HR can safely surface.
 - Architecture: Theme extraction agent processes responses in aggregate, strict k-anonymity enforcement (never surfaces a theme derived from fewer than N respondents, configurable), trend agent compares against historical survey waves.
 - Key APIs: Claude API, survey platform (Culture Amp, Lattice), Postgres.
@@ -1224,7 +1224,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: $299-899/mo per org.
 
-**[Advanced] Autonomous Performance Review Synthesis Agent** — Aggregates 360-feedback, self-assessments, and goal-tracking data into a structured draft performance review for managers, highlighting evidence-backed strengths and growth areas.
+**[Advanced] Autonomous Performance Review Synthesis Agent** - Aggregates 360-feedback, self-assessments, and goal-tracking data into a structured draft performance review for managers, highlighting evidence-backed strengths and growth areas.
 - Problem/Value: Performance review writing is time-consuming and quality varies wildly by manager; feedback often lacks specific evidence.
 - Architecture: Aggregation agent pulls all feedback sources for an employee cycle, Synthesis agent drafts a structured review requiring specific evidence citations for every claim (never generic praise/criticism), explicitly flags areas with conflicting feedback for manager judgment rather than averaging them away.
 - Key APIs: Claude API, Lattice/15Five/performance platform, Postgres.
@@ -1232,9 +1232,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 6/10 | Team: 3 eng | Dev: 9-10 wks | Cost: ~$1,800/mo.
 - Monetization: Per-employee-reviewed pricing or flat HR-tech tier, $500-1,500/mo.
 
-**[Enterprise] Global Workforce Planning & Skills Intelligence Platform** — Models workforce capacity, skills gaps, and internal mobility opportunities across a large multinational organization to support strategic workforce planning.
+**[Enterprise] Global Workforce Planning & Skills Intelligence Platform** - Models workforce capacity, skills gaps, and internal mobility opportunities across a large multinational organization to support strategic workforce planning.
 - Problem/Value: Large enterprises struggle to see their own talent/skills landscape holistically enough to plan reorgs, reskilling investments, or M&A integration effectively.
-- Architecture: Skills Extraction Agent (builds a structured skills graph from resumes, project history, performance data — extremely sensitive data requiring careful governance), Gap Analysis Agent (compares current skills inventory against strategic workforce plans), Mobility Matching Agent (surfaces internal candidates for open roles based on skills adjacency, not just exact title match).
+- Architecture: Skills Extraction Agent (builds a structured skills graph from resumes, project history, performance data - extremely sensitive data requiring careful governance), Gap Analysis Agent (compares current skills inventory against strategic workforce plans), Mobility Matching Agent (surfaces internal candidates for open roles based on skills adjacency, not just exact title match).
 - Key APIs: Claude API, Workday, internal project-management systems for project-history signal, Postgres, graph DB for skills relationships.
 - Data model: `employee_skills(id, employee_id, skills jsonb, confidence, source)`, `workforce_plans(id, bu, target_skills jsonb, current_gap jsonb)`.
 - Complexity: 8/10 | Team: 5-6 eng + HR/workforce-planning SME | Dev: 16-20 wks | Cost: $5,000+/mo.
@@ -1243,7 +1243,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Recruiting
 
-**[Beginner] Resume Screening Assistant with Structured Scoring** — Scores inbound applicants against a job description's stated requirements, producing a ranked list with rationale for recruiter review (advisory only).
+**[Beginner] Resume Screening Assistant with Structured Scoring** - Scores inbound applicants against a job description's stated requirements, producing a ranked list with rationale for recruiter review (advisory only).
 - Problem/Value: Manual resume screening at volume is slow and inconsistent across screeners.
 - Architecture: Single agent, structured scoring output, evidence-cited (no black-box holistic score).
 - Key APIs: Claude API, Greenhouse/Lever ATS.
@@ -1251,7 +1251,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$600/mo.
 - Monetization: $99-299/mo per org.
 
-**[Intermediate] Interview Scheduling & Panel Coordination Agent** — Negotiates interview times across multiple interviewer calendars and candidate availability, handling reschedules autonomously.
+**[Intermediate] Interview Scheduling & Panel Coordination Agent** - Negotiates interview times across multiple interviewer calendars and candidate availability, handling reschedules autonomously.
 - Problem/Value: Multi-person interview scheduling is a notorious coordination bottleneck.
 - Architecture: Single agent, calendar tool-calling across multiple parties, constraint-satisfaction logic for finding mutual availability.
 - Key APIs: Claude API, Google Calendar/Outlook, Greenhouse/Lever.
@@ -1259,7 +1259,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 4/10 | Team: 2 eng | Dev: 6 wks | Cost: ~$800/mo.
 - Monetization: $199-499/mo per org.
 
-**[Advanced] Skills-Based Assessment Generation & Evaluation Agent** — Generates role-specific technical/skills assessments and evaluates candidate submissions with detailed, evidence-based feedback for both candidate and hiring team.
+**[Advanced] Skills-Based Assessment Generation & Evaluation Agent** - Generates role-specific technical/skills assessments and evaluates candidate submissions with detailed, evidence-based feedback for both candidate and hiring team.
 - Problem/Value: Generic assessments don't reflect actual role requirements; manual evaluation is slow and inconsistent.
 - Architecture: Assessment Generation Agent (creates role-specific problems from the competency framework), Evaluation Agent (assesses submissions against a rubric, with code-execution tool for technical assessments to actually verify correctness rather than just reading code).
 - Key APIs: Claude API, code execution sandbox, Greenhouse/Lever, candidate-facing assessment delivery UI.
@@ -1267,9 +1267,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 6/10 | Team: 3 eng | Dev: 9 wks | Cost: ~$1,600/mo.
 - Monetization: Per-assessment pricing, $20-50/candidate assessed.
 
-**[Enterprise] Enterprise-Wide Talent Marketplace & Internal Mobility Engine** — AI-driven internal talent marketplace matching employees to internal gigs, projects, and open roles across a large enterprise based on skills and career goals.
+**[Enterprise] Enterprise-Wide Talent Marketplace & Internal Mobility Engine** - AI-driven internal talent marketplace matching employees to internal gigs, projects, and open roles across a large enterprise based on skills and career goals.
 - Problem/Value: Large enterprises lose talent to external opportunities because internal mobility is invisible and poorly matched.
-- Architecture: Skills/interest profile agent (builds from HR data + employee self-reported goals), Matching Agent (surfaces relevant internal opportunities), Career Path Agent (suggests development paths toward stated goals) — shares infrastructure with the AI HR workforce-planning platform above.
+- Architecture: Skills/interest profile agent (builds from HR data + employee self-reported goals), Matching Agent (surfaces relevant internal opportunities), Career Path Agent (suggests development paths toward stated goals) - shares infrastructure with the AI HR workforce-planning platform above.
 - Key APIs: Claude API, Workday, internal project/gig marketplace systems, Qdrant.
 - Data model: `employee_profiles(id, skills jsonb, career_goals jsonb)`, `opportunity_matches(id, employee_id, opportunity_id, match_score, rationale)`.
 - Complexity: 8/10 | Team: 5 eng | Dev: 14-16 wks | Cost: $4,000+/mo.
@@ -1277,7 +1277,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Finance
 
-**[Beginner] Automated Expense Anomaly Flagging** — Monitors company card transactions and flags policy violations or unusual spending patterns for finance review.
+**[Beginner] Automated Expense Anomaly Flagging** - Monitors company card transactions and flags policy violations or unusual spending patterns for finance review.
 - Problem/Value: Manual expense audit only catches a fraction of policy violations.
 - Architecture: Single agent, rule-based + LLM judgment for ambiguous cases, no auto-action, flags only.
 - Key APIs: Claude API, Brex/Ramp/Expensify, Slack.
@@ -1285,7 +1285,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1 eng | Dev: 3 wks | Cost: <$500/mo.
 - Monetization: $199-499/mo per org.
 
-**[Intermediate] AI Cash-Flow Forecasting Assistant for SMBs** — Projects cash flow forward using historical transaction patterns, upcoming known obligations, and receivables aging, with a conversational interface for scenario questions.
+**[Intermediate] AI Cash-Flow Forecasting Assistant for SMBs** - Projects cash flow forward using historical transaction patterns, upcoming known obligations, and receivables aging, with a conversational interface for scenario questions.
 - Problem/Value: SMBs frequently run into cash crunches they could have foreseen with better forecasting than a static spreadsheet provides.
 - Architecture: Statistical forecasting model (deterministic core) + LLM layer for scenario Q&A ("what if this customer pays 30 days late") and plain-English narrative summaries.
 - Key APIs: Claude API, Plaid, QuickBooks/Xero, code execution for forecasting calculations.
@@ -1293,17 +1293,17 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: $49-149/mo.
 
-**[Advanced] Autonomous Treasury Management Agent** — Monitors cash positions across multiple accounts/entities/currencies and executes pre-approved treasury actions (sweeping between accounts, short-term investment allocation) within strict policy bounds.
+**[Advanced] Autonomous Treasury Management Agent** - Monitors cash positions across multiple accounts/entities/currencies and executes pre-approved treasury actions (sweeping between accounts, short-term investment allocation) within strict policy bounds.
 - Problem/Value: Multi-entity treasury management is operationally complex and often under-optimized (idle cash, suboptimal FX timing) at mid-market companies without a dedicated treasury team.
-- Architecture: Cash Position Agent (aggregates real-time balances across accounts), Optimization Agent (identifies sweep/investment opportunities against policy), Execution Agent (executes only pre-approved, policy-bounded actions — e.g., sweeping excess operating cash into a pre-approved money market fund — never discretionary investment decisions).
+- Architecture: Cash Position Agent (aggregates real-time balances across accounts), Optimization Agent (identifies sweep/investment opportunities against policy), Execution Agent (executes only pre-approved, policy-bounded actions - e.g., sweeping excess operating cash into a pre-approved money market fund - never discretionary investment decisions).
 - Key APIs: Claude API, banking APIs (Plaid, or direct bank API partnerships), Stripe Treasury, Postgres.
 - Data model: `cash_positions(id, account_id, balance, currency, snapshot_at)`, `treasury_actions(id, action_type, amount, policy_rule_id, status)`.
 - Complexity: 8/10 | Team: 4-5 eng + treasury domain expert | Dev: 14 wks | Cost: ~$3,000/mo.
 - Monetization: Enterprise/mid-market license, $30k-100k/yr, or % of managed cash.
 
-**[Enterprise] Autonomous Financial Close & Consolidation Agent** — Assists corporate accounting teams with month-end close: automated journal entry review, intercompany reconciliation, and consolidation across multiple entities/currencies.
+**[Enterprise] Autonomous Financial Close & Consolidation Agent** - Assists corporate accounting teams with month-end close: automated journal entry review, intercompany reconciliation, and consolidation across multiple entities/currencies.
 - Problem/Value: Financial close is a high-stakes, deadline-driven process that consumes enormous manual effort every single month at multinational companies.
-- Architecture: Journal Entry Review Agent (flags anomalous entries against historical patterns), Intercompany Reconciliation Agent (matches and flags discrepancies across entity ledgers), Consolidation Support Agent (assists with elimination entries and currency translation review) — every output feeds into the close process as a review aid, final consolidated numbers always signed off by controllership given SOX/audit requirements.
+- Architecture: Journal Entry Review Agent (flags anomalous entries against historical patterns), Intercompany Reconciliation Agent (matches and flags discrepancies across entity ledgers), Consolidation Support Agent (assists with elimination entries and currency translation review) - every output feeds into the close process as a review aid, final consolidated numbers always signed off by controllership given SOX/audit requirements.
 - Key APIs: Claude API, SAP/Oracle/NetSuite, consolidation software (OneStream, HFM), code execution for reconciliation logic, S3 for audit trail.
 - Data model: `close_periods(id, entity, status)`, `journal_entries(id, period_id, flagged boolean, flag_reason)`, `intercompany_reconciliations(id, entity_a, entity_b, discrepancy_amount, status)`.
 - Complexity: 9/10 | Team: 5-6 eng + corporate accounting SME | Dev: 6+ months | Cost: $8,000+/mo.
@@ -1311,7 +1311,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Accounting
 
-**[Beginner] Bank Reconciliation Automation** — Automatically matches bank transactions to accounting-system entries, flagging only genuine discrepancies for human review.
+**[Beginner] Bank Reconciliation Automation** - Automatically matches bank transactions to accounting-system entries, flagging only genuine discrepancies for human review.
 - Problem/Value: Manual bank rec is tedious, repetitive, and a poor use of a bookkeeper's time.
 - Architecture: Matching agent (fuzzy matching + LLM judgment for ambiguous partial matches), no auto-posting of unmatched items.
 - Key APIs: Claude API, Plaid, QuickBooks/Xero.
@@ -1319,7 +1319,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$600/mo.
 - Monetization: $49-149/mo per org, common bookkeeping-firm white-label opportunity.
 
-**[Intermediate] Client-Facing Bookkeeping Firm Copilot** — For accounting/bookkeeping firms serving many small-business clients, an agent that drafts monthly financial summaries and answers routine client questions per-client, grounded in each client's actual books.
+**[Intermediate] Client-Facing Bookkeeping Firm Copilot** - For accounting/bookkeeping firms serving many small-business clients, an agent that drafts monthly financial summaries and answers routine client questions per-client, grounded in each client's actual books.
 - Problem/Value: Bookkeeping firms are labor-constrained; client communication and reporting consume time that doesn't scale with client count.
 - Architecture: Single agent per client context (strict data isolation between clients is critical), RAG over that client's transaction history, structured monthly summary generation.
 - Key APIs: Claude API, QuickBooks/Xero (multi-client via practice management integration), Gmail, Slack.
@@ -1327,17 +1327,17 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: Per-client pricing sold to firms, $15-30/client/mo (firm passes through to their own client billing).
 
-**[Advanced] Autonomous Tax Document Preparation Assistant** — Aggregates a client's full-year financial data, categorizes transactions per tax code requirements, and prepares a structured tax-prep package for CPA review (not filing — always human-reviewed and filed).
+**[Advanced] Autonomous Tax Document Preparation Assistant** - Aggregates a client's full-year financial data, categorizes transactions per tax code requirements, and prepares a structured tax-prep package for CPA review (not filing - always human-reviewed and filed).
 - Problem/Value: Tax season document preparation is the most time-intensive, error-prone part of the tax-prep workflow for CPAs handling many clients.
-- Architecture: Categorization Agent (maps transactions to tax-relevant categories per current tax code, versioned annually), Deduction Identification Agent (flags potential deductions/credits for CPA consideration, never claims automatically), Package Assembly Agent (compiles a structured, CPA-review-ready package) — the system explicitly never files or finalizes anything; CPA sign-off is mandatory given professional liability.
+- Architecture: Categorization Agent (maps transactions to tax-relevant categories per current tax code, versioned annually), Deduction Identification Agent (flags potential deductions/credits for CPA consideration, never claims automatically), Package Assembly Agent (compiles a structured, CPA-review-ready package) - the system explicitly never files or finalizes anything; CPA sign-off is mandatory given professional liability.
 - Key APIs: Claude API, QuickBooks/Xero, Plaid, tax software integration (Drake, Lacerte via CPA firm's existing stack), S3.
 - Data model: `tax_prep_packages(id, client_id, tax_year, categorized_transactions jsonb, flagged_deductions jsonb, cpa_status)`.
 - Complexity: 7/10 | Team: 3-4 eng + tax domain expert | Dev: 10-12 wks | Cost: ~$2,200/mo.
 - Monetization: Per-client pricing sold to CPA firms, $50-150/client/tax-season.
 
-**[Enterprise] Multi-Entity Audit Support & Evidence Assembly Platform** — Assists large-company internal audit and external auditors by autonomously assembling evidence packages, sampling documentation, and cross-referencing controls testing across a complex multi-entity organization.
+**[Enterprise] Multi-Entity Audit Support & Evidence Assembly Platform** - Assists large-company internal audit and external auditors by autonomously assembling evidence packages, sampling documentation, and cross-referencing controls testing across a complex multi-entity organization.
 - Problem/Value: External audits are expensive and time-consuming largely due to the manual effort of assembling and cross-referencing evidence across a large organization's many systems and entities.
-- Architecture: Evidence Assembly Agent (pulls required documentation per audit request across connected systems), Controls Testing Support Agent (assists with sampling and cross-referencing against control frameworks like SOX 404), full audit trail of every piece of evidence's provenance — this system assists the audit process, it never performs or opines on the audit itself, which remains the auditor's professional responsibility entirely.
+- Architecture: Evidence Assembly Agent (pulls required documentation per audit request across connected systems), Controls Testing Support Agent (assists with sampling and cross-referencing against control frameworks like SOX 404), full audit trail of every piece of evidence's provenance - this system assists the audit process, it never performs or opines on the audit itself, which remains the auditor's professional responsibility entirely.
 - Key APIs: Claude API, ERP systems (SAP, Oracle), document-control systems, audit management software (AuditBoard, Workiva), S3.
 - Data model: `audit_requests(id, control_reference, status)`, `evidence_items(id, audit_request_id, source_system, document_ref, provenance jsonb)`.
 - Complexity: 8/10 | Team: 5 eng + internal audit SME | Dev: 16-20 wks | Cost: $5,000+/mo.
@@ -1345,15 +1345,15 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Legal
 
-**[Beginner] NDA Review & Fast-Track Approval Bot** — For the highest-volume, lowest-complexity contract type (mutual NDAs), auto-reviews against a simple playbook and auto-approves fully compliant ones without any human touch.
+**[Beginner] NDA Review & Fast-Track Approval Bot** - For the highest-volume, lowest-complexity contract type (mutual NDAs), auto-reviews against a simple playbook and auto-approves fully compliant ones without any human touch.
 - Problem/Value: NDAs are extremely high-volume and low-risk when standard, but still consume legal team time if every one requires manual review.
-- Architecture: Single agent, deterministic playbook check, auto-approve only for 100% standard-language matches, everything else routes to human — a narrow, well-scoped slice of the broader ClauseIQ pattern.
+- Architecture: Single agent, deterministic playbook check, auto-approve only for 100% standard-language matches, everything else routes to human - a narrow, well-scoped slice of the broader ClauseIQ pattern.
 - Key APIs: Claude API, DocuSign, Slack.
 - Data model: `nda_reviews(id, counterparty, auto_approved boolean, deviations jsonb)`.
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 5 wks | Cost: <$800/mo.
 - Monetization: $299-599/mo per org.
 
-**[Intermediate] Legal Research Memo Drafting Assistant** — Given a legal research question, searches case law/statutes and drafts a structured research memo with citations for attorney review.
+**[Intermediate] Legal Research Memo Drafting Assistant** - Given a legal research question, searches case law/statutes and drafts a structured research memo with citations for attorney review.
 - Problem/Value: Legal research is time-intensive; junior associates spend enormous hours on research that could be accelerated with a well-cited first draft.
 - Architecture: Single agent with legal-database tool access, structured memo output requiring every substantive claim to cite a specific source (never uncited legal assertions).
 - Key APIs: Claude API, legal research databases (Westlaw/Lexis API where available), Qdrant for firm's internal precedent memos.
@@ -1361,17 +1361,17 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng + legal domain input | Dev: 8-9 wks | Cost: ~$1,400/mo (legal database access fees extra).
 - Monetization: Per-seat, $150-400/attorney/mo.
 
-**[Advanced] Litigation Case Strategy & Deposition Prep Assistant** — Analyzes case documents/depositions/discovery materials to identify key facts, inconsistencies in witness testimony, and suggested deposition question lines for attorney review.
+**[Advanced] Litigation Case Strategy & Deposition Prep Assistant** - Analyzes case documents/depositions/discovery materials to identify key facts, inconsistencies in witness testimony, and suggested deposition question lines for attorney review.
 - Problem/Value: Case strategy synthesis across large discovery volumes is one of the most time-intensive parts of litigation.
-- Architecture: Document Analysis Agent (extracts key facts/timeline from case materials), Inconsistency Detection Agent (cross-references witness statements/depositions for contradictions), Question Generation Agent (drafts suggested deposition lines from identified gaps/inconsistencies) — entirely advisory, attorney work product.
+- Architecture: Document Analysis Agent (extracts key facts/timeline from case materials), Inconsistency Detection Agent (cross-references witness statements/depositions for contradictions), Question Generation Agent (drafts suggested deposition lines from identified gaps/inconsistencies) - entirely advisory, attorney work product.
 - Key APIs: Claude API, e-discovery platforms, S3, Qdrant for case document search.
 - Data model: `case_files(id, matter_id, documents jsonb, extracted_facts jsonb, inconsistencies jsonb)`.
 - Complexity: 7/10 | Team: 3-4 eng + litigation attorney input | Dev: 10-12 wks | Cost: ~$2,200/mo.
 - Monetization: Per-matter or per-seat, $300-800/attorney/mo.
 
-**[Enterprise] Global Regulatory Change Monitoring & Compliance Impact Platform** — Monitors regulatory changes across many jurisdictions relevant to a multinational's operations, assessing impact on existing policies/contracts and routing to the right internal compliance owner.
+**[Enterprise] Global Regulatory Change Monitoring & Compliance Impact Platform** - Monitors regulatory changes across many jurisdictions relevant to a multinational's operations, assessing impact on existing policies/contracts and routing to the right internal compliance owner.
 - Problem/Value: Multinationals operate under constantly shifting regulatory requirements across dozens of jurisdictions; missing a change carries real legal/financial risk.
-- Architecture: Monitoring Agent (per-jurisdiction regulatory source tracking), Impact Assessment Agent (analyzes which internal policies/contracts/products a given regulatory change affects — requires deep integration with the org's own policy/contract corpus), Routing Agent (assigns to the correct internal compliance owner with a synthesized impact brief) — final compliance determination always made by qualified legal/compliance professionals.
+- Architecture: Monitoring Agent (per-jurisdiction regulatory source tracking), Impact Assessment Agent (analyzes which internal policies/contracts/products a given regulatory change affects - requires deep integration with the org's own policy/contract corpus), Routing Agent (assigns to the correct internal compliance owner with a synthesized impact brief) - final compliance determination always made by qualified legal/compliance professionals.
 - Key APIs: Claude API, regulatory data providers (per-jurisdiction), Qdrant over internal policy/contract corpus, Slack/ServiceNow for routing.
 - Data model: `regulatory_changes(id, jurisdiction, source, summary)`, `impact_assessments(id, change_id, affected_policies jsonb, affected_contracts jsonb, assigned_owner)`.
 - Complexity: 9/10 | Team: 6+ eng + compliance SMEs per major jurisdiction | Dev: 6+ months | Cost: $10,000+/mo.
@@ -1379,7 +1379,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Healthcare
 
-**[Beginner] Patient Intake Form Digitization & Pre-Visit Summary** — Converts patient-completed intake forms (paper or digital) into structured EHR-ready data and generates a pre-visit summary for the clinician.
+**[Beginner] Patient Intake Form Digitization & Pre-Visit Summary** - Converts patient-completed intake forms (paper or digital) into structured EHR-ready data and generates a pre-visit summary for the clinician.
 - Problem/Value: Manual intake data entry consumes front-desk staff time and delays chart prep.
 - Architecture: Single vision-enabled extraction agent, structured output mapped to EHR fields, human review before EHR write (never auto-writes to a patient record without a human check, given clinical stakes).
 - Key APIs: Claude API (vision), EHR integration (Epic/Athenahealth APIs where available, often via HL7 FHIR), S3 (HIPAA-compliant storage).
@@ -1387,33 +1387,33 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 4/10 (technical) + HIPAA compliance overhead | Team: 2 eng | Dev: 6-7 wks | Cost: ~$1,000/mo (BAA-compliant infra costs more than standard).
 - Monetization: Per-provider or per-form pricing, $99-299/mo per clinic.
 
-**[Intermediate] Clinical Documentation (Ambient Scribe) Assistant** — Listens to (consented) patient-clinician conversations and drafts structured clinical notes in the required format, for clinician review and sign-off.
+**[Intermediate] Clinical Documentation (Ambient Scribe) Assistant** - Listens to (consented) patient-clinician conversations and drafts structured clinical notes in the required format, for clinician review and sign-off.
 - Problem/Value: Clinical documentation burden is a leading driver of physician burnout; ambient scribes are one of the highest-value proven AI-in-healthcare applications.
-- Architecture: Real-time speech-to-text feeding a structured note-generation agent (SOAP note format or specialty-specific templates), clinician always reviews and signs before the note becomes part of the medical record — never auto-finalized.
+- Architecture: Real-time speech-to-text feeding a structured note-generation agent (SOAP note format or specialty-specific templates), clinician always reviews and signs before the note becomes part of the medical record - never auto-finalized.
 - Key APIs: Claude API, medical-grade speech-to-text (Nuance/Deepgram medical models), EHR integration (Epic, Cerner via FHIR), HIPAA-compliant infra (BAA required with every vendor in the chain).
 - Data model: `clinical_notes(id, encounter_id, transcript_ref, draft_note, clinician_signed boolean)`.
 - Complexity: 7/10 (technical + regulatory/compliance) | Team: 4 eng + clinical informatics advisor | Dev: 12-14 wks | Cost: ~$2,500/mo (BAA-compliant vendor stack costs more).
-- Monetization: Per-provider/mo, $200-500/provider/mo — this category has strong existing competitors (see below), differentiation must be specialty-specific or workflow-integration depth.
+- Monetization: Per-provider/mo, $200-500/provider/mo - this category has strong existing competitors (see below), differentiation must be specialty-specific or workflow-integration depth.
 
-**[Advanced] Prior Authorization Automation Agent** — Automates the prior-authorization request process for insurance approval: gathers required clinical documentation, completes payer-specific forms, and tracks status, with clinician sign-off on the clinical justification.
+**[Advanced] Prior Authorization Automation Agent** - Automates the prior-authorization request process for insurance approval: gathers required clinical documentation, completes payer-specific forms, and tracks status, with clinician sign-off on the clinical justification.
 - Problem/Value: Prior auth is one of the most-hated administrative burdens in US healthcare, delaying patient care and consuming enormous staff time across every practice.
-- Architecture: Requirements Agent (determines payer-specific documentation requirements — these vary enormously by payer and are frequently updated), Documentation Assembly Agent (pulls relevant clinical data from EHR to support the request), Submission Agent (completes and submits payer-specific forms via available APIs/portals), Status Tracking Agent — clinical justification content always requires clinician review/sign-off before submission.
-- Key APIs: Claude API, EHR (FHIR), payer portal integrations (highly fragmented — a major integration engineering challenge), fax/document submission where payer APIs don't exist.
+- Architecture: Requirements Agent (determines payer-specific documentation requirements - these vary enormously by payer and are frequently updated), Documentation Assembly Agent (pulls relevant clinical data from EHR to support the request), Submission Agent (completes and submits payer-specific forms via available APIs/portals), Status Tracking Agent - clinical justification content always requires clinician review/sign-off before submission.
+- Key APIs: Claude API, EHR (FHIR), payer portal integrations (highly fragmented - a major integration engineering challenge), fax/document submission where payer APIs don't exist.
 - Data model: `prior_auth_requests(id, patient_id, payer, requirements jsonb, status, submitted_at)`.
 - Complexity: 8/10 (payer integration fragmentation is the real difficulty, not the AI itself) | Team: 5 eng + healthcare RCM domain expert | Dev: 14-16 wks | Cost: ~$3,000/mo.
 - Monetization: Per-authorization processed, $10-30/auth, or per-provider subscription.
 
-**[Enterprise] Health System-Wide Clinical Decision Support & Population Health Analytics Platform** — Provides clinicians with patient-specific, evidence-grounded decision support at the point of care, plus population-level analytics for a large health system, fully integrated with the EHR.
+**[Enterprise] Health System-Wide Clinical Decision Support & Population Health Analytics Platform** - Provides clinicians with patient-specific, evidence-grounded decision support at the point of care, plus population-level analytics for a large health system, fully integrated with the EHR.
 - Problem/Value: Clinicians need point-of-care support grounded in current evidence and the specific patient's full record, and health system leadership needs population-level insight for care-quality and resource-planning decisions.
-- Architecture: Point-of-Care Agent (RAG over current clinical guidelines + patient's full chart, surfaces relevant considerations to the clinician — always advisory, clinician retains full clinical judgment/authority, this is decision *support* not decision-making), Population Health Agent (aggregates de-identified data for cohort-level insight), strict architectural separation between the two given very different data-sensitivity and regulatory (HIPAA, FDA SaMD considerations for anything approaching diagnostic suggestion) profiles.
+- Architecture: Point-of-Care Agent (RAG over current clinical guidelines + patient's full chart, surfaces relevant considerations to the clinician - always advisory, clinician retains full clinical judgment/authority, this is decision *support* not decision-making), Population Health Agent (aggregates de-identified data for cohort-level insight), strict architectural separation between the two given very different data-sensitivity and regulatory (HIPAA, FDA SaMD considerations for anything approaching diagnostic suggestion) profiles.
 - Key APIs: Claude API, Epic/Cerner (deep FHIR integration), clinical guideline databases (UpToDate-style sources where licensable), Snowflake for population health data warehouse.
 - Data model: `clinical_support_queries(id, patient_id, clinician_id, context, suggestions jsonb)`, `population_cohorts(id, criteria jsonb, de_identified boolean, insights jsonb)`.
-- Complexity: 10/10 (technical + regulatory — potential FDA Software as a Medical Device classification depending on exact functionality, requires dedicated regulatory strategy from day one) | Team: 8+ eng + clinical informatics + regulatory affairs | Dev: 9-12+ months | Cost: $15,000+/mo.
+- Complexity: 10/10 (technical + regulatory - potential FDA Software as a Medical Device classification depending on exact functionality, requires dedicated regulatory strategy from day one) | Team: 8+ eng + clinical informatics + regulatory affairs | Dev: 9-12+ months | Cost: $15,000+/mo.
 - Monetization: Enterprise license, $300k-1M+/yr for large health systems.
 
 ## AI Education
 
-**[Beginner] Personalized Study Guide Generator** — Given a syllabus/textbook chapter and a student's stated weak areas, generates a personalized study guide with practice questions.
+**[Beginner] Personalized Study Guide Generator** - Given a syllabus/textbook chapter and a student's stated weak areas, generates a personalized study guide with practice questions.
 - Problem/Value: Generic study materials don't adapt to individual student gaps.
 - Architecture: Single agent, RAG over course material, structured practice-question generation with answer explanations.
 - Key APIs: Claude API, Qdrant.
@@ -1421,7 +1421,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1-2 eng | Dev: 4 wks | Cost: <$500/mo.
 - Monetization: $9.99-19.99/mo consumer subscription.
 
-**[Intermediate] Automated Essay Feedback & Writing Coach** — Provides detailed, rubric-based feedback on student essays, focused on teaching writing skills rather than just grading, with iterative revision support.
+**[Intermediate] Automated Essay Feedback & Writing Coach** - Provides detailed, rubric-based feedback on student essays, focused on teaching writing skills rather than just grading, with iterative revision support.
 - Problem/Value: Teachers can't provide detailed individualized writing feedback at scale; students need iterative practice, not just a final grade.
 - Architecture: Single agent applying a configurable rubric (teacher-defined per assignment), feedback framed pedagogically (explains the "why," not just marks errors), tracks student progress across multiple submissions to show improvement trends.
 - Key APIs: Claude API, Google Classroom/Canvas LMS integration, Postgres.
@@ -1429,7 +1429,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng + education domain input | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: Per-teacher or per-district licensing, $10-20/student/yr.
 
-**[Advanced] Adaptive Tutoring Agent with Mastery-Based Progression** — Conducts Socratic-method tutoring sessions that adapt in real time to a student's demonstrated understanding, advancing or reinforcing concepts based on a mastery model rather than a fixed curriculum pace.
+**[Advanced] Adaptive Tutoring Agent with Mastery-Based Progression** - Conducts Socratic-method tutoring sessions that adapt in real time to a student's demonstrated understanding, advancing or reinforcing concepts based on a mastery model rather than a fixed curriculum pace.
 - Problem/Value: One-on-one tutoring is proven highly effective but expensive and inaccessible to most students; fixed-pace instruction leaves both struggling and advanced students underserved.
 - Architecture: Tutoring Agent uses Socratic questioning (never simply gives answers) with a Mastery Tracking Agent that maintains a per-concept confidence model for the student, adapting question difficulty and topic sequencing in real time; reflection loop checks whether the student's response indicates genuine understanding vs. surface pattern-matching before advancing.
 - Key APIs: Claude API, Qdrant (curriculum content), LMS integration for progress reporting to teachers/parents.
@@ -1437,9 +1437,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3-4 eng + learning-science domain expert | Dev: 12-14 wks | Cost: ~$2,200/mo.
 - Monetization: Direct-to-consumer subscription ($20-40/mo) or school/district licensing ($15-30/student/yr).
 
-**[Enterprise] District/University-Wide Learning Analytics & Early-Intervention Platform** — Aggregates learning-management, attendance, and assessment data across a school district or university to identify at-risk students early and recommend intervention strategies to counselors/advisors.
+**[Enterprise] District/University-Wide Learning Analytics & Early-Intervention Platform** - Aggregates learning-management, attendance, and assessment data across a school district or university to identify at-risk students early and recommend intervention strategies to counselors/advisors.
 - Problem/Value: Students at risk of falling behind or dropping out are often identifiable from data patterns weeks before staff notice, but data lives fragmented across systems.
-- Architecture: Data Aggregation Agent (unifies LMS, attendance, SIS data), Risk Scoring Model (calibrated on the institution's own historical outcome data — critical to avoid bias baked into generic models), Intervention Recommendation Agent (suggests specific, evidence-based interventions, not just a risk flag) — human counselor/advisor always makes and owns the actual intervention decision, given the sensitivity and stakes for the student.
+- Architecture: Data Aggregation Agent (unifies LMS, attendance, SIS data), Risk Scoring Model (calibrated on the institution's own historical outcome data - critical to avoid bias baked into generic models), Intervention Recommendation Agent (suggests specific, evidence-based interventions, not just a risk flag) - human counselor/advisor always makes and owns the actual intervention decision, given the sensitivity and stakes for the student.
 - Key APIs: Claude API, Student Information Systems (PowerSchool, Banner), Canvas/Google Classroom, Postgres.
 - Data model: `students(id)`, `risk_scores(id, student_id, score, contributing_factors jsonb, computed_at)`, `interventions(id, student_id, recommendation, counselor_action)`.
 - Complexity: 8/10 (technical + significant ethical/bias considerations requiring careful validation) | Team: 5-6 eng + education researcher/statistician | Dev: 16-20 wks | Cost: $5,000+/mo.
@@ -1447,7 +1447,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI E-commerce
 
-**[Beginner] AI Product Description Generator from Images/Specs** — Generates SEO-optimized product descriptions from product images and basic spec sheets for catalog upload.
+**[Beginner] AI Product Description Generator from Images/Specs** - Generates SEO-optimized product descriptions from product images and basic spec sheets for catalog upload.
 - Problem/Value: Writing unique, quality descriptions for large catalogs (especially for dropshippers/marketplace sellers) is a major bottleneck.
 - Architecture: Single vision-enabled agent, brand-voice-consistent generation, SEO keyword integration via tool-call to a keyword-research API.
 - Key APIs: Claude API (vision), Shopify/BigCommerce API, SEO keyword data provider.
@@ -1455,7 +1455,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 2/10 | Team: 1 eng | Dev: 3 wks | Cost: <$500/mo.
 - Monetization: $29-99/mo based on catalog size.
 
-**[Intermediate] Conversational Shopping Assistant with Cart Actions** — An on-site assistant that helps shoppers find products via natural conversation and can directly add items to cart/checkout, not just recommend.
+**[Intermediate] Conversational Shopping Assistant with Cart Actions** - An on-site assistant that helps shoppers find products via natural conversation and can directly add items to cart/checkout, not just recommend.
 - Problem/Value: Traditional faceted search fails for "help me find a gift for X" style queries that need reasoning, not filters.
 - Architecture: Single agent with product-catalog RAG + cart-management tool access, constrained to only recommend/add items that exist and are in stock (never hallucinates a product).
 - Key APIs: Claude API, Shopify/commerce platform API, Qdrant (product catalog embeddings).
@@ -1463,7 +1463,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,300/mo (scales with traffic).
 - Monetization: % of assisted-conversion revenue or flat SaaS tier, $199-999/mo.
 
-**[Advanced] Autonomous Inventory & Demand Forecasting Agent** — Forecasts SKU-level demand, generates reorder recommendations, and autonomously places routine reorders within pre-approved supplier/budget parameters.
+**[Advanced] Autonomous Inventory & Demand Forecasting Agent** - Forecasts SKU-level demand, generates reorder recommendations, and autonomously places routine reorders within pre-approved supplier/budget parameters.
 - Problem/Value: Stockouts and overstock both directly hurt margin; manual demand planning doesn't scale across large SKU catalogs.
 - Architecture: Forecasting model (statistical, per-SKU, seasonally aware) + LLM layer for incorporating qualitative signals (upcoming promotions, known supply disruptions) into the quantitative forecast, Reorder Agent executes only pre-approved routine reorders (standing SKUs within normal reorder points), anything unusual (new SKU, large deviation) escalates to human buyer.
 - Key APIs: Claude API, Shopify/commerce platform, supplier/EDI integration for PO placement, code execution for forecasting calculations.
@@ -1471,9 +1471,9 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 7/10 | Team: 3-4 eng | Dev: 10-12 wks | Cost: ~$2,200/mo.
 - Monetization: SaaS tier by SKU count/order volume, $299-1,500/mo.
 
-**[Enterprise] Unified Commerce Intelligence Platform for Multi-Brand Retailers** — Provides cross-brand/cross-channel demand forecasting, pricing optimization, and customer-lifetime-value-driven marketing orchestration for large retail groups operating multiple brands/channels.
+**[Enterprise] Unified Commerce Intelligence Platform for Multi-Brand Retailers** - Provides cross-brand/cross-channel demand forecasting, pricing optimization, and customer-lifetime-value-driven marketing orchestration for large retail groups operating multiple brands/channels.
 - Problem/Value: Large multi-brand retailers struggle to get a unified view and coordinated strategy across brands that often run on separate systems and teams.
-- Architecture: Cross-brand data aggregation layer, Pricing Optimization Agent (dynamic pricing recommendations within brand-guardrails), CLV-based Marketing Orchestration Agent (coordinates cross-brand offers to avoid cannibalization and maximize portfolio-level value) — this is a genuinely complex multi-agent coordination problem given brands may have competing/conflicting local optimization goals that need portfolio-level reconciliation.
+- Architecture: Cross-brand data aggregation layer, Pricing Optimization Agent (dynamic pricing recommendations within brand-guardrails), CLV-based Marketing Orchestration Agent (coordinates cross-brand offers to avoid cannibalization and maximize portfolio-level value) - this is a genuinely complex multi-agent coordination problem given brands may have competing/conflicting local optimization goals that need portfolio-level reconciliation.
 - Key APIs: Claude API, multiple commerce platform integrations per brand, Snowflake (unified data warehouse), pricing engine, marketing automation platforms.
 - Data model: `brands(id)`, `sku_master(id, brand_id, cross_brand_category)`, `pricing_recommendations(id, sku_id, recommended_price, portfolio_rationale)`.
 - Complexity: 9/10 | Team: 6+ eng + retail/pricing domain expert | Dev: 6+ months | Cost: $8,000+/mo.
@@ -1481,7 +1481,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Cybersecurity
 
-**[Beginner] Security Alert Triage & Enrichment Assistant** — Enriches incoming SIEM alerts with contextual threat-intelligence data and classifies priority, reducing alert fatigue for a small security team.
+**[Beginner] Security Alert Triage & Enrichment Assistant** - Enriches incoming SIEM alerts with contextual threat-intelligence data and classifies priority, reducing alert fatigue for a small security team.
 - Problem/Value: Security teams (especially small ones) are overwhelmed by raw alert volume with insufficient context to prioritize quickly.
 - Architecture: Single agent, tool-calls threat-intel APIs and internal asset inventory, structured priority classification with rationale.
 - Key APIs: Claude API, SIEM (Splunk/Elastic), threat-intel feeds (VirusTotal, AbuseIPDB), Slack.
@@ -1489,7 +1489,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 3/10 | Team: 1-2 eng | Dev: 5 wks | Cost: <$700/mo.
 - Monetization: $299-799/mo per org.
 
-**[Intermediate] Automated Vulnerability Prioritization Agent** — Ingests vulnerability scanner output and prioritizes remediation based on actual exploitability, asset criticality, and exposure — not just raw CVSS score.
+**[Intermediate] Automated Vulnerability Prioritization Agent** - Ingests vulnerability scanner output and prioritizes remediation based on actual exploitability, asset criticality, and exposure - not just raw CVSS score.
 - Problem/Value: Raw vulnerability scan output is overwhelming; teams need risk-contextualized prioritization to focus limited remediation capacity effectively.
 - Architecture: Single agent combining scanner data + asset criticality data + exploit-availability threat-intel into a contextualized priority score with clear rationale, distinct from generic CVSS.
 - Key APIs: Claude API, vulnerability scanners (Qualys, Tenable), CMDB/asset inventory, threat-intel feeds (exploit-availability data).
@@ -1497,17 +1497,17 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,200/mo.
 - Monetization: $499-1,500/mo per org.
 
-**[Advanced] Autonomous Phishing/Social-Engineering Simulation & Training Platform** — Generates realistic, personalized phishing simulation campaigns tailored to specific roles/departments and adapts training content based on individual susceptibility patterns.
+**[Advanced] Autonomous Phishing/Social-Engineering Simulation & Training Platform** - Generates realistic, personalized phishing simulation campaigns tailored to specific roles/departments and adapts training content based on individual susceptibility patterns.
 - Problem/Value: Generic phishing simulations lose effectiveness as employees pattern-match them; realistic, evolving simulations better prepare staff for actual sophisticated attacks.
-- Architecture: Campaign Generation Agent (creates role-relevant, realistic phishing scenarios — carefully scoped to avoid generating content usable for actual malicious phishing, strict internal-use-only guardrails and audit logging), Analytics Agent (tracks susceptibility patterns), Adaptive Training Agent (generates personalized follow-up training based on the specific mistake pattern shown).
+- Architecture: Campaign Generation Agent (creates role-relevant, realistic phishing scenarios - carefully scoped to avoid generating content usable for actual malicious phishing, strict internal-use-only guardrails and audit logging), Analytics Agent (tracks susceptibility patterns), Adaptive Training Agent (generates personalized follow-up training based on the specific mistake pattern shown).
 - Key APIs: Claude API, email sending infrastructure (internal-only, heavily access-controlled), LMS for training delivery, Slack/email for results reporting.
 - Data model: `campaigns(id, target_department, scenario_type)`, `results(id, campaign_id, employee_id, clicked boolean, reported boolean)`.
 - Complexity: 7/10 (technical, with significant misuse-prevention engineering required) | Team: 3-4 eng + security awareness domain expert | Dev: 10-12 wks | Cost: ~$2,200/mo.
 - Monetization: Per-employee licensing, $3-8/employee/mo.
 
-**[Enterprise] Autonomous Security Operations Center (SOC) Agent Fleet** — A coordinated fleet of agents handling tier-1/tier-2 SOC analyst work — alert investigation, initial containment actions within strict guardrails, and escalation with full investigative context — for large enterprise security teams.
+**[Enterprise] Autonomous Security Operations Center (SOC) Agent Fleet** - A coordinated fleet of agents handling tier-1/tier-2 SOC analyst work - alert investigation, initial containment actions within strict guardrails, and escalation with full investigative context - for large enterprise security teams.
 - Problem/Value: SOC teams face chronic staffing shortages relative to alert volume; tier-1 triage work is repetitive and well-suited to augmentation, freeing analysts for genuine threat hunting.
-- Architecture: Triage Agent (initial alert investigation, gathers all relevant context automatically), Investigation Agent (correlates across multiple data sources to build a full incident timeline), Containment Agent (executes only pre-approved, reversible containment actions like isolating a specific endpoint — strict allowlist, full audit trail, never irreversible actions autonomously), Escalation Agent (hands off fully-investigated incidents to human tier-2/3 analysts) — mirrors the SRE flagship's remediation-guardrail pattern, applied to security response.
+- Architecture: Triage Agent (initial alert investigation, gathers all relevant context automatically), Investigation Agent (correlates across multiple data sources to build a full incident timeline), Containment Agent (executes only pre-approved, reversible containment actions like isolating a specific endpoint - strict allowlist, full audit trail, never irreversible actions autonomously), Escalation Agent (hands off fully-investigated incidents to human tier-2/3 analysts) - mirrors the SRE flagship's remediation-guardrail pattern, applied to security response.
 - Key APIs: Claude API, SIEM/SOAR platforms (Splunk, Palo Alto XSOAR), EDR (CrowdStrike, SentinelOne), threat-intel feeds, ticketing systems.
 - Data model: `incidents(id, severity, investigation_timeline jsonb, containment_actions jsonb, escalated_to)`, `autonomous_actions(id, incident_id, action, reversible boolean, outcome)`.
 - Complexity: 9/10 | Team: 6+ eng (deep security operations expertise required) | Dev: 6+ months | Cost: $10,000+/mo.
@@ -1515,31 +1515,31 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## AI Internal Tools
 
-**[Beginner] Internal FAQ/Runbook Assistant for Engineering Teams** — Answers "how do I deploy X" / "where is the config for Y" style engineering questions grounded in the team's actual internal documentation.
+**[Beginner] Internal FAQ/Runbook Assistant for Engineering Teams** - Answers "how do I deploy X" / "where is the config for Y" style engineering questions grounded in the team's actual internal documentation.
 - Problem/Value: Engineering onboarding and day-to-day questions constantly interrupt senior engineers for answers that exist in docs somewhere.
 - Architecture: Single RAG agent over internal docs/wikis/READMEs, Slack-native.
 - Key APIs: Claude API, Qdrant, Confluence/Notion, GitHub (READMEs), Slack.
 - Data model: `qa_log(id, question, answer, sources jsonb)`.
 - Complexity: 2/10 | Team: 1 eng | Dev: 3 wks | Cost: <$500/mo.
-- Monetization: Internal tool, not typically sold — but packageable as a $10-20/user/mo product for other companies.
+- Monetization: Internal tool, not typically sold - but packageable as a $10-20/user/mo product for other companies.
 
-**[Intermediate] Internal Tool Request & Provisioning Agent** — Handles internal requests for tool access, software licenses, or resource provisioning, routing through approval and executing the actual provisioning action once approved.
+**[Intermediate] Internal Tool Request & Provisioning Agent** - Handles internal requests for tool access, software licenses, or resource provisioning, routing through approval and executing the actual provisioning action once approved.
 - Problem/Value: IT/ops teams are bottlenecked on routine access-request fulfillment that follows predictable patterns.
-- Architecture: Single agent, request classification + approval routing + provisioning tool-calls (Okta group assignment, license allocation) — execution gated on approval, never auto-grants sensitive access.
+- Architecture: Single agent, request classification + approval routing + provisioning tool-calls (Okta group assignment, license allocation) - execution gated on approval, never auto-grants sensitive access.
 - Key APIs: Claude API, Okta, Slack, internal ITSM (ServiceNow/Jira Service Management).
 - Data model: `access_requests(id, requester, resource, approval_status, provisioned boolean)`.
 - Complexity: 4/10 | Team: 2 eng | Dev: 6 wks | Cost: ~$800/mo.
 - Monetization: Internal; packageable as IT-ops SaaS, $5-15/user/mo.
 
-**[Advanced] Internal Data Platform Self-Service Agent** — Lets non-technical internal teams request and receive custom data pulls/dashboards through natural language, with the agent writing and validating the underlying queries against a governed semantic layer.
+**[Advanced] Internal Data Platform Self-Service Agent** - Lets non-technical internal teams request and receive custom data pulls/dashboards through natural language, with the agent writing and validating the underlying queries against a governed semantic layer.
 - Problem/Value: Data teams are bottlenecked on ad-hoc internal data requests from other departments.
-- Architecture: Query Agent operating against a governed semantic layer (not raw tables — critical for correctness and avoiding metric-definition drift across teams), Validation Agent double-checks generated queries against expected result shape/sanity bounds before returning results.
+- Architecture: Query Agent operating against a governed semantic layer (not raw tables - critical for correctness and avoiding metric-definition drift across teams), Validation Agent double-checks generated queries against expected result shape/sanity bounds before returning results.
 - Key APIs: Claude API, semantic layer tool (dbt/Cube), Snowflake/BigQuery, code execution, Slack.
 - Data model: `data_requests(id, requester, nl_query, generated_query, result_summary)`.
 - Complexity: 6/10 | Team: 3 eng | Dev: 9 wks | Cost: ~$1,800/mo.
 - Monetization: Internal; packageable as a semantic-layer-native BI copilot product, $50-150/user/mo.
 
-**[Enterprise] Enterprise Internal Platform Engineering Copilot with Governance Integration** — A developer-facing copilot deeply integrated with the enterprise's internal developer platform (IDP), capable of provisioning infrastructure, generating service scaffolding compliant with internal standards, and enforcing platform governance policy at generation time.
+**[Enterprise] Enterprise Internal Platform Engineering Copilot with Governance Integration** - A developer-facing copilot deeply integrated with the enterprise's internal developer platform (IDP), capable of provisioning infrastructure, generating service scaffolding compliant with internal standards, and enforcing platform governance policy at generation time.
 - Problem/Value: Platform engineering teams at large enterprises struggle to keep developer self-service both fast and compliant with internal architecture/security standards.
 - Architecture: Scaffolding Generation Agent (constrained to the org's approved service templates/patterns, similar constrained-generation principle to the Design Systems and Codebase-Aware Copilots above), Provisioning Agent (executes infra-as-code within pre-approved bounds via the IDP's existing governed pipelines, never bypasses existing platform guardrails), integrates with the broader agent-governance layer (AgentGrid-style) for full auditability given it touches production infrastructure provisioning.
 - Key APIs: Claude API, internal developer platform (Backstage or custom IDP), Terraform/Kubernetes, GitHub/GitLab, Okta.
@@ -1549,23 +1549,23 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 ## Enterprise AI Platforms
 
-**[Beginner] Departmental AI Agent Starter Kit** — A pre-built, lightweight framework letting individual departments (marketing, HR, ops) spin up governed, simple single-purpose agents on approved infrastructure without needing central platform engineering support for every request.
+**[Beginner] Departmental AI Agent Starter Kit** - A pre-built, lightweight framework letting individual departments (marketing, HR, ops) spin up governed, simple single-purpose agents on approved infrastructure without needing central platform engineering support for every request.
 - Problem/Value: Central AI/platform teams can't build every department's every agent request; departments need a safe, fast on-ramp.
-- Architecture: Template-based agent configuration (prompt + tool selection from a pre-approved tool catalog) with automatic registration into the org's governance system — deliberately constrained, not a general-purpose agent-builder, to keep the security/governance surface manageable.
+- Architecture: Template-based agent configuration (prompt + tool selection from a pre-approved tool catalog) with automatic registration into the org's governance system - deliberately constrained, not a general-purpose agent-builder, to keep the security/governance surface manageable.
 - Key APIs: Claude API, integration with the org's existing governance platform, Slack for department-facing UI.
 - Data model: `department_agents(id, department, template_id, config jsonb, status)`.
 - Complexity: 4/10 | Team: 2-3 eng | Dev: 8 wks | Cost: ~$1,000/mo.
 - Monetization: Internal enablement tool; often built by the central AI platform team rather than sold externally.
 
-**[Intermediate] AI Usage & ROI Reporting Platform** — Aggregates usage and outcome data across all of an enterprise's deployed AI tools/agents to produce leadership-facing ROI reporting and adoption analytics.
-- Problem/Value: Enterprises are investing heavily in AI tooling with little visibility into actual usage, adoption, or measurable ROI — a recurring board-level question leadership can't currently answer well.
+**[Intermediate] AI Usage & ROI Reporting Platform** - Aggregates usage and outcome data across all of an enterprise's deployed AI tools/agents to produce leadership-facing ROI reporting and adoption analytics.
+- Problem/Value: Enterprises are investing heavily in AI tooling with little visibility into actual usage, adoption, or measurable ROI - a recurring board-level question leadership can't currently answer well.
 - Architecture: Usage Aggregation Agent (pulls usage data from each connected AI tool's admin API where available), ROI Narrative Agent (synthesizes usage patterns into a leadership-readable report, explicitly distinguishing measured outcomes from usage-volume proxies which are not the same as value).
 - Key APIs: Claude API, admin APIs of deployed AI tools (Claude/OpenAI usage consoles, various SaaS AI-feature admin APIs), Snowflake for aggregation, Tableau/Looker.
 - Data model: `tool_usage(id, tool, department, period, usage_metrics jsonb)`, `roi_reports(id, period, narrative, key_metrics jsonb)`.
 - Complexity: 5/10 | Team: 2-3 eng | Dev: 8-9 wks | Cost: ~$1,300/mo.
 - Monetization: Enterprise license, $30k-80k/yr, or bundled into a broader AI governance platform.
 
-**[Advanced] Model-Agnostic Agent Orchestration Layer for Multi-Vendor AI Strategy** — Infrastructure allowing an enterprise to build agents once and route them across multiple LLM providers (Claude, Gemini, internal fine-tuned models) based on cost/performance/data-residency requirements per task, avoiding vendor lock-in.
+**[Advanced] Model-Agnostic Agent Orchestration Layer for Multi-Vendor AI Strategy** - Infrastructure allowing an enterprise to build agents once and route them across multiple LLM providers (Claude, Gemini, internal fine-tuned models) based on cost/performance/data-residency requirements per task, avoiding vendor lock-in.
 - Problem/Value: Large enterprises are wary of single-vendor AI lock-in and need to route different workloads to different models based on cost, capability, and data-residency requirements, but building this abstraction layer well is genuinely hard.
 - Architecture: Provider-agnostic agent definition layer (tools/prompts defined once, model-provider-specific adapters handle the translation), Router Agent (or deterministic routing rules) selects provider per-task based on configured policy (cost ceiling, data residency, task-capability requirements), unified observability across all providers.
 - Key APIs: Claude API, Gemini API, OpenAI API (for comparison/routing options), internal model-serving infrastructure, Postgres for routing policy and usage tracking.
@@ -1573,7 +1573,7 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 - Complexity: 8/10 | Team: 5 eng | Dev: 14-16 wks | Cost: ~$3,500/mo.
 - Monetization: Enterprise platform license, $100k-300k/yr.
 
-**[Enterprise] Full-Stack Enterprise AI Center of Excellence Platform** — A comprehensive platform combining agent governance (AgentGrid pattern), model-agnostic orchestration, ROI reporting, and a curated internal agent marketplace — effectively the complete infrastructure layer a large enterprise's AI Center of Excellence needs to scale AI adoption safely across the whole organization.
+**[Enterprise] Full-Stack Enterprise AI Center of Excellence Platform** - A comprehensive platform combining agent governance (AgentGrid pattern), model-agnostic orchestration, ROI reporting, and a curated internal agent marketplace - effectively the complete infrastructure layer a large enterprise's AI Center of Excellence needs to scale AI adoption safely across the whole organization.
 - Problem/Value: Enterprises building serious internal AI Centers of Excellence currently have to stitch together governance, orchestration, cost management, and adoption tooling from many disparate systems and internal builds.
 - Architecture: Combines the architectural patterns from the AgentGrid flagship (deterministic governance core), the model-agnostic orchestration layer above, and ROI reporting into a single integrated platform, with an internal marketplace layer where vetted, reusable agents built by any department can be discovered and safely reused by others (with governance applied uniformly regardless of origin team).
 - Key APIs: Claude API, Gemini API, OpenAI API, full enterprise system integration suite, Kafka, ClickHouse, Postgres, Okta.
@@ -1585,6 +1585,6 @@ Security: this is the highest-security-bar system in the catalog - regular penet
 
 # Closing Notes
 
-**On prioritization:** if you're choosing where to start, the highest ratio of (business value) to (build risk) in this catalog tends to sit in the Intermediate tier within AI Customer Support, AI Sales/CRM, and AI Document Processing — these have proven willingness-to-pay, technically tractable scope, and clear ROI stories, without the regulatory/compliance overhead of Healthcare, Legal, or Finance verticals.
+**On prioritization:** if you're choosing where to start, the highest ratio of (business value) to (build risk) in this catalog tends to sit in the Intermediate tier within AI Customer Support, AI Sales/CRM, and AI Document Processing - these have proven willingness-to-pay, technically tractable scope, and clear ROI stories, without the regulatory/compliance overhead of Healthcare, Legal, or Finance verticals.
 
-**On the Advanced/Enterprise tiers:** the recurring architectural pattern across nearly every Advanced+ system in this catalog is the same: deterministic policy/rule engines handle the clear-cut, high-stakes decisions; LLM agents handle judgment, synthesis, and drafting; and humans retain sign-off on anything irreversible, financially significant, or legally consequential. This isn't a limitation to work around — it's the architecture that actually gets enterprise deals signed, because it's the architecture auditors, compliance teams, and risk-averse buyers can trust.
+**On the Advanced/Enterprise tiers:** the recurring architectural pattern across nearly every Advanced+ system in this catalog is the same: deterministic policy/rule engines handle the clear-cut, high-stakes decisions; LLM agents handle judgment, synthesis, and drafting; and humans retain sign-off on anything irreversible, financially significant, or legally consequential. This isn't a limitation to work around - it's the architecture that actually gets enterprise deals signed, because it's the architecture auditors, compliance teams, and risk-averse buyers can trust.
